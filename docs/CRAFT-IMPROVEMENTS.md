@@ -38,3 +38,10 @@ Se comprobó además reanudación tras fallo posterior, claves de configuración
 La compilación Release de revisión pasó y abrió una instancia nueva con identidad, preferencias y almacenamiento separados y audio sintético. El controlador visual falló dos veces al conectarse (`trusted Node process exited unexpectedly`), por lo que no se comprobó visualmente la vista ni se inspeccionó la ventana privada. La última repetición focalizada pasó (9 ejecutadas, 1 opcional omitida). La instancia aislada importó la muestra real de voz sintética, produjo un fragmento transcrito, terminó la síntesis y guardó cinco elementos en el snapshot (título, resumen general y tres hallazgos en el registro). Todas sus citas coinciden con el original. El proceso de revisión se cerró.
 
 Release 0.16.0 (34) instalada y abierta en Aplicaciones, con firma ad hoc estricta válida. El ejecutable del ZIP coincide con el instalado. Se conservan solo los dos respaldos: actual 0.16.0 y anterior 0.15.2. La comprobación visual y el ensayo prolongado siguen pendientes; no se elevó el umbral de presión de memoria. [Registro estructurado](evidence/compaction-progress-validation.json).
+
+
+## Cierre y continuidad
+
+Publicada [PAIMON 0.16.0](https://github.com/AD0441/PAIMON/releases/tag/v0.16.0), marcada como última versión estable. `main` incorpora código y documentación; la etiqueta conserva el commit de fuente `a503b95`. Los SHA-256 calculados por GitHub coinciden con el ZIP local y su archivo de verificación. No se afirma una descarga pública independiente en esta comprobación. Se retiraron la app, datos y preferencias de la instancia temporal creada aquí, además de la copia temporal usada para subir la release; se conservan los fuentes, pruebas y registros de continuidad.
+
+Estudio de referencia y mejora de compactaciones: completados. Pruebas de recuperación, privacidad y progreso: aprobadas. Revisión visual: pendiente por fallo de la herramienta; retomar con una nueva instancia aislada sintética, sin reutilizar otras revisiones ni abrir sesiones privadas.

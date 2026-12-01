@@ -82,5 +82,31 @@
     "finalSnapshot": true,
     "finalSnapshotFindings": 5,
     "reviewProcessTerminated": true
-  }
+  },
+  "publishing": {
+    "tag": "v0.16.0",
+    "draft": false,
+    "assets": [
+      {
+        "name": "PAIMON-0.16.0.zip",
+        "size": 5975273,
+        "digest": "sha256:8cb51c717c7e293d549d5db6b7e0f68e9fd7680aa1ff707cea37baee68b05eb0",
+        "state": "uploaded"
+      },
+      {
+        "name": "PAIMON-0.16.0.zip.sha256",
+        "size": 84,
+        "digest": "sha256:de1b5fde56e7c655def77111ef722e40dc4b4497eb72e03bd19dd99412e14526",
+        "state": "uploaded"
+      }
+    ],
+    "githubDigestsMatchLocal": true,
+    "publicDownloadNotRetested": "This validates GitHub asset metadata and the locally extracted signed archive, not an independent public download.",
+    "latest": true,
+    "url": "https://github.com/AD0441/PAIMON/releases/tag/v0.16.0",
+    "sourceCommit": "a503b95",
+    "mainUpdated": true
+  },
+  "temporaryReviewRemoved": true,
+  "temporaryReleaseCopyRemoved": true
 }
