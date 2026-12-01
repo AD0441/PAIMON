@@ -7413,6 +7413,50 @@
           }
         }
       }
+    },
+    "Continuar análisis": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue analysis"
+          }
+        }
+      }
+    },
+    "%lld de %lld fragmentos revisados": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld segments reviewed"
+          }
+        }
+      }
+    },
+    "Progreso del análisis de discurso": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discourse analysis progress"
+          }
+        }
+      }
+    },
+    "Continúa desde el avance guardado.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue from saved progress."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

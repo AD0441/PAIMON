@@ -1,4 +1,4 @@
-# Arquitectura y privacidad · PAIMON 0.15.2
+# Arquitectura y privacidad · PAIMON 0.16.0
 
 El producto se llama **PAIMON**, con el descriptor **Local Audio Intelligence** y el lema **Transformando sonido en conocimiento.** El nombre visible, el ejecutable y el bundle `.app` usan PAIMON. Se conserva `local.audio.intelligence` como identidad de preferencias y permisos, así como la carpeta de datos anterior para evitar migraciones innecesarias. La marca vigente se conserva en `Resources/Brand` mediante fuentes SVG/PNG reproducibles; los iconos anteriores quedan en el historial de Git. El ICNS generado se carga mediante los mecanismos nativos de macOS. No intervienen modelos ni recursos remotos en la identidad visual.
 
@@ -114,3 +114,11 @@ La API de esquema dinámico puede devolver `GenerationError` incluso en un siste
 El generador está desacoplado mediante `DiscourseGenerating`: disponibilidad, ajuste al contexto y generación. La implementación Apple conserva una sola inferencia pesada en la compuerta compartida. Los lotes parten de cuatro unidades; una respuesta ilegible o sin citas válidas recibe un único reintento sobre un prefijo menor, con esquema de hasta dos elementos. El esquema normal admite cuatro. Ambos conservan el máximo de 900 tokens y las validaciones originales.
 
 El bucle consume únicamente las fuentes realmente procesadas, conserva las restantes y confirma el cursor después del último fragmento completo. Los avances válidos notifican a la vista, incluso antes de terminar toda la sesión. Los modelos de prueba reproducen el mismo `GeneratedContent` sin el campo obligatorio `target`, además de cancelación, presupuesto reducido y error permanente. Se conserva `apple-discourse-2` para aprovechar los checkpoints existentes.
+
+## Compactaciones reutilizables · 0.16.0
+
+`SummaryCompactionCaching` desacopla el motor nativo de la persistencia. `SessionSummaryCompactionCache` guarda únicamente reducciones verificadas de tipo resumen general/tema en SQLite. La clave incluye texto y evidencia ordenados, relojes, instrucciones, plantilla, contexto e idioma; excluye los identificadores aleatorios del resultado. Una reducción se comprueba de nuevo al recuperarla. Los errores de caché no descartan una generación válida; la cancelación sí detiene el trabajo.
+
+El esquema SQLite 6 agrega `summary_compactions`, con hasta 16 entradas de 96 KiB por sesión. Las correcciones, eliminaciones de fragmentos y renombrados de voces invalidan la caché; las citas se contrastan con la sesión al guardar. El borrado de sesión actúa por cascada y la reconstrucción explícita vacía su caché antes de comenzar. Añadir contenido nuevo conserva los grupos anteriores que no cambiaron. No se guardan pesos, PCM ni archivos auxiliares.
+
+Discurso obtiene su progreso con un conteo indexado de filas y el cursor confirmado. «Revisados» incluye los fragmentos descartados deliberadamente como duplicados o parciales. Tras una corrección se muestra la necesidad de actualizar y se reinicia el conteo vigente. La barra no expresa calidad, cobertura semántica ni tiempo restante.

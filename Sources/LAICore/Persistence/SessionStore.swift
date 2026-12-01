@@ -30,6 +30,18 @@ public actor SessionStore {
         CREATE INDEX IF NOT EXISTS findings_page ON findings(session,template,kind,start,key);
         CREATE INDEX IF NOT EXISTS findings_anchor ON findings(session,template,kind,anchor);
         CREATE TABLE IF NOT EXISTS finding_import(snapshot INTEGER PRIMARY KEY REFERENCES summaries(seq) ON DELETE CASCADE);
+        CREATE TABLE IF NOT EXISTS summary_compactions(
+            session TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+            cache_key TEXT NOT NULL, revision INTEGER NOT NULL, touched REAL NOT NULL,
+            data TEXT NOT NULL, PRIMARY KEY(session,cache_key)
+        );
+        CREATE INDEX IF NOT EXISTS compactions_lru ON summary_compactions(session,touched);
+        CREATE TRIGGER IF NOT EXISTS compaction_segment_update AFTER UPDATE OF data ON segments BEGIN
+          DELETE FROM summary_compactions WHERE session=new.session;
+        END;
+        CREATE TRIGGER IF NOT EXISTS compaction_segment_delete AFTER DELETE ON segments BEGIN
+          DELETE FROM summary_compactions WHERE session=old.session;
+        END;
         CREATE TABLE IF NOT EXISTS summary_metrics(id TEXT PRIMARY KEY,session TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,created REAL NOT NULL,data TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS summary_metrics_session ON summary_metrics(session,created);
         CREATE TABLE IF NOT EXISTS session_review(session TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE, transcript_revision INTEGER NOT NULL DEFAULT 0, audio_bookmark TEXT);
@@ -89,7 +101,10 @@ public actor SessionStore {
         CREATE TRIGGER IF NOT EXISTS sentiment_speaker_update AFTER UPDATE OF name ON session_speakers BEGIN
           DELETE FROM transcript_sentiment WHERE session=new.session;
         END;
-        PRAGMA user_version=5;
+        CREATE TRIGGER IF NOT EXISTS compaction_speaker_update AFTER UPDATE OF name ON session_speakers BEGIN
+          DELETE FROM summary_compactions WHERE session=new.session;
+        END;
+        PRAGMA user_version=6;
         """
         guard sqlite3_exec(connection,schema,nil,nil,nil)==SQLITE_OK else { sqlite3_close(connection); throw LAIError.message("No se pudo crear la base de datos") }
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: self.directory.appendingPathComponent("sessions.sqlite").path)
@@ -941,5 +956,64 @@ extension SessionStore {
         let parts=(0..<4).map { sqlite3_column_text(row,Int32($0)).map{String(cString:$0)} ?? "" }
         let current=try sentimentStamp(session:session)
         return TranscriptReviewer.fingerprint(parts + [String(current.rows),String(current.lastRow),String(current.revision),current.speakers])
+    }
+}
+
+
+extension SessionStore {
+    func cachedSummaryCompaction(session:UUID,key:String) throws -> [Finding]? {
+        let row=try statement("SELECT revision,data FROM summary_compactions WHERE session=? AND cache_key=?",values:[session.uuidString,key])
+        defer { sqlite3_finalize(row) }
+        guard sqlite3_step(row)==SQLITE_ROW,sqlite3_column_int64(row,0)==(try transcriptRevision(session:session)) else { return nil }
+        let values=try decode([Finding].self,row,1)
+        try write("UPDATE summary_compactions SET touched=? WHERE session=? AND cache_key=?",[String(Date().timeIntervalSince1970),session.uuidString,key])
+        return values
+    }
+    func saveSummaryCompaction(_ values:[Finding],session:UUID,key:String) throws {
+        try Task.checkCancellation()
+        guard key.count==64,(1...2).contains(values.count),values.filter({$0.kind == .overview}).count==1 else { return }
+        let data=try encode(values)
+        guard data.utf8.count<=96*1024 else { return }
+        try write("BEGIN IMMEDIATE",[])
+        do {
+            guard try self.session(id:session) != nil else { try write("ROLLBACK",[]);return }
+            for value in values {
+                guard (value.kind == .overview || value.kind == .topic),!value.evidence.isEmpty,
+                      value.evidence.allSatisfy({ evidence in
+                          guard let original=try? segmentByID(session:session,id:evidence.segmentID) else { return false }
+                          return original.start==evidence.start && original.end==evidence.end && original.text.range(of:evidence.quote,options:.literal) != nil
+                      }) else { try write("ROLLBACK",[]);return }
+            }
+            let revision=try transcriptRevision(session:session)
+            try write("INSERT OR REPLACE INTO summary_compactions(session,cache_key,revision,touched,data) VALUES(?,?,?,?,?)",
+                      [session.uuidString,key,String(revision),String(Date().timeIntervalSince1970),data])
+            try write("DELETE FROM summary_compactions WHERE session=? AND cache_key NOT IN (SELECT cache_key FROM summary_compactions WHERE session=? ORDER BY touched DESC,rowid DESC LIMIT 16)",[session.uuidString,session.uuidString])
+            try write("COMMIT",[])
+        } catch { try? write("ROLLBACK",[]);throw error }
+    }
+    public func clearSummaryCompactions(session:UUID) throws {
+        try write("DELETE FROM summary_compactions WHERE session=?",[session.uuidString])
+    }
+    func summaryCompactionCount(session:UUID) throws -> Int {
+        let row=try statement("SELECT count(*) FROM summary_compactions WHERE session=?",values:[session.uuidString])
+        defer { sqlite3_finalize(row) };guard sqlite3_step(row)==SQLITE_ROW else { throw failure() }
+        return Int(sqlite3_column_int64(row,0))
+    }
+}
+
+
+extension SessionStore {
+    public func discourseProgress(session:UUID) throws -> DiscourseProgress {
+        let record=try self.session(id:session)
+        let state=try discourseState(session:session)
+        let revision=try transcriptRevision(session:session)
+        let stale=state.map { saved in record.map { saved.stamp != DiscourseAnalyzer.stamp(session:$0,revision:revision) } ?? true } ?? false
+        let cursor=stale ? 0:state?.through ?? 0
+        // Counts use the (session, seq) index; source text is never decoded here.
+        // "Reviewed" includes rows intentionally skipped as duplicates or partials.
+        let row=try statement("SELECT count(*),(SELECT count(*) FROM segments WHERE session=? AND seq<=?) FROM segments WHERE session=?",values:[session.uuidString,String(cursor),session.uuidString])
+        defer { sqlite3_finalize(row) }
+        guard sqlite3_step(row)==SQLITE_ROW else { throw failure() }
+        return .init(state:state,processed:Int(sqlite3_column_int64(row,1)),total:Int(sqlite3_column_int64(row,0)),needsRefresh:stale)
     }
 }

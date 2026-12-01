@@ -6,6 +6,7 @@ import FoundationModels
 struct SummarySource:Sendable {
     var text:String
     var evidence:[FindingEvidence]
+    init(text:String,evidence:[FindingEvidence]) { self.text=text;self.evidence=evidence }
     init(_ segment:TranscriptSegment) {
         text=segment.text
         evidence=[.init(segmentID:segment.id,quote:segment.text,start:segment.start,end:segment.end)]

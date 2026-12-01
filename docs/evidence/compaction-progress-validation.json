@@ -1,0 +1,86 @@
+{
+  "clientFootprintMB": 13.938209533691406,
+  "firstRequests": 3,
+  "firstSeconds": 20.580908666655887,
+  "identicalFindings": true,
+  "note": "Client footprint excludes Apple model services. Not a general memory or latency benchmark.",
+  "retryRequests": 0,
+  "retrySeconds": 0.0020561249693855643,
+  "reused": 3,
+  "sources": 12,
+  "synthetic": true,
+  "version": "0.16.0",
+  "build": 34,
+  "date": "2026-12-01",
+  "hardware": "Apple M1, 8 GB",
+  "os": "macOS 27.3",
+  "xcode": "27.2",
+  "swift": "6.4",
+  "minimumTarget": "macOS 26.0",
+  "defaultSuite": {
+    "registered": 178,
+    "executed": 163,
+    "skipped": 15,
+    "failed": 0
+  },
+  "additionalNativeTests": {
+    "executed": 1,
+    "failed": 0
+  },
+  "privateTranscriptsUsed": false,
+  "visualReview": {
+    "status": "blocked",
+    "isolatedBundle": "PAIMON Review 0.16.0 (34)",
+    "reason": "Computer-use runtime failed twice: trusted Node process exited unexpectedly; kernel reset. No private window was inspected."
+  },
+  "releaseBuild": "passed",
+  "installation": {
+    "path": "/Applications/PAIMON.app",
+    "version": "0.16.0",
+    "build": "34",
+    "strictAdHocSignature": "valid",
+    "archivedExecutableMatchesInstalled": true,
+    "projectAppLinksToInstalled": true,
+    "backups": [
+      {
+        "file": "PAIMON-actual.zip",
+        "version": "0.16.0",
+        "build": "34",
+        "sha256": "8cb51c717c7e293d549d5db6b7e0f68e9fd7680aa1ff707cea37baee68b05eb0"
+      },
+      {
+        "file": "PAIMON-anterior.zip",
+        "version": "0.15.2",
+        "build": "33",
+        "sha256": "a591783cd7ba9371ab6668cb8c17520cd3ae0136c3680bf4d23376108023c81f"
+      }
+    ]
+  },
+  "reviewReleaseBuild": "passed",
+  "focusedRecheck": {
+    "registered": 10,
+    "executed": 9,
+    "skipped": 1,
+    "failed": 0
+  },
+  "isolatedRealImport": {
+    "synthetic": true,
+    "sessions": 1,
+    "segments": 1,
+    "statuses": [
+      [
+        "completed",
+        1
+      ]
+    ],
+    "snapshots": 2,
+    "findings": 3,
+    "pendingFinalSummaries": 0,
+    "compactions": 1,
+    "allFindingQuotesMatchOriginal": true,
+    "overviewPresent": true,
+    "finalSnapshot": true,
+    "finalSnapshotFindings": 5,
+    "reviewProcessTerminated": true
+  }
+}

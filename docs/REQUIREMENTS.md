@@ -1,7 +1,7 @@
 # PAIMON — Requisitos y estado del producto
 
 - **Versión del documento:** 1.5 · **Fecha:** 16 de noviembre de 2026.
-- **Base revisada:** PAIMON 0.15.2 (33); los estados históricos de la matriz conservan su evidencia original.
+- **Base revisada:** PAIMON 0.16.0 (34); los estados históricos de la matriz conservan su evidencia original.
 - **Producto:** PAIMON · Local Audio Intelligence · Transformando sonido en conocimiento.
 - **Autor:** Sebastián Pastén F.
 
@@ -260,3 +260,13 @@ Validación y límites: [VALIDATION.md](VALIDATION.md#recuperación-del-resumen-
 - Mantener una ventana de contexto acotada; evaluar la compactación adicional antes de agregar inferencias redundantes.
 
 [Verificación](VALIDATION.md#discurso-por-lotes-pequeños--paimon-0152-33).
+
+## 21. Compactaciones reutilizables y progreso · 0.16.0
+
+| Código | Estado | Criterio / evidencia |
+| --- | --- | --- |
+| RES-06 | V acotada | Reutilización de reducciones Apple entre motores y reaperturas; 3 solicitudes nativas iniciales, 0 al repetir fuentes/configuración idénticas. |
+| PRV-06 | V datos | Caché por sesión, máximo 16 × 96 KiB, invalidación tras corrección, eliminación en cascada y reconstrucción explícita. Rechazo de citas de otra sesión. |
+| DIS-05 | V datos | Conteo indexado desde cursor confirmado, porcentaje, actualización tras correcciones y acción Continuar análisis. Revisión visual pendiente. |
+
+[Comparación y límites](CRAFT-IMPROVEMENTS.md).

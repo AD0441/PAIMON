@@ -82,6 +82,7 @@ public actor SummaryCoordinator {
         var batches=0,reductions=0,pendingCount=0,cursor:Int64=0
         do {
             try Task.checkCancellation()
+            if request.rebuild { try await store.clearSummaryCompactions(session:session.id) }
             let transcriptRevision=try await store.transcriptRevision(session:session.id)
             var previous=try await store.latestSummary(session:session.id)
             let version=await engine.processingVersion()

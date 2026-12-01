@@ -512,3 +512,22 @@ PAIMON_TEST_DISCOURSE=1 ./script/test.sh --filter discourseNativeModelProcessesP
 ~~~
 
 Instalada y abierta en `/Applications/PAIMON.app`, **0.15.2 (33)**, firma verificada. Se conservan los ZIP actual **0.15.2 (33)** y anterior **0.15.1 (32)**; el acceso del proyecto apunta a Aplicaciones. El análisis privado conserva su checkpoint: la corrección se verificó con datos sintéticos y el usuario puede continuar con **Analizar discurso**.
+
+## Compactaciones reutilizables y avance de Discurso · PAIMON 0.16.0 (34)
+
+Validación del 1 de diciembre de 2026 en Apple M1 de 8 GB, macOS 27.3, Xcode 27.2 y Swift 6.4, con destino mínimo macOS 26.0. La batería predeterminada registró 178 pruebas: **163 ejecutadas sin fallos y 15 opcionales omitidas**. La nueva integración nativa se ejecutó aparte: **164 pruebas distintas ejecutadas** en total, con 14 opcionales sin ejecutar en esta versión.
+
+La comparación con Foundation Models real usó 12 fuentes sintéticas. Primer pase: 3 solicitudes en 20,581 s. Reapertura de SQLite y recreación del motor: las mismas tres compactaciones, idénticos resultados, **0 solicitudes** en 0,0021 s. Es una comprobación de reutilización con entradas idénticas, no un benchmark general de RAM, energía ni rendimiento de primer uso. La huella propia de 13,94 MiB excluye los servicios Apple. No se abrieron transcripciones privadas.
+
+Las pruebas adicionales cubren fallo después de una reducción válida, reapertura, cancelación, fallo de escritura, evidencia alterada, aislamiento entre sesiones, límite de 16 entradas y 96 KiB por entrada, correcciones, reconstrucción y borrado. Discurso comprueba el porcentaje y conteo desde checkpoints, su invalidación y eliminación. [Registro estructurado](evidence/compaction-progress-validation.json) · [Estudio y comparación](CRAFT-IMPROVEMENTS.md).
+
+Para repetir:
+
+```bash
+./script/test.sh
+PAIMON_TEST_SUMMARY_CACHE=1 PAIMON_COMPACTION_REPORT=/tmp/paimon-cache-report.json ./script/test.sh --filter nativeHierarchicalCompactionReusesValidatedReductionsAcrossEngineInstances
+```
+
+La segunda orden requiere Apple Intelligence disponible y ejecuta inferencia local. La política de presión de memoria no cambia. La compilación Release de revisión pasó. Se abrió una instancia nueva con audio sintético y almacenamiento aislado; el controlador visual falló al conectarse en dos intentos, por lo que la revisión visual sigue pendiente. No se inspeccionó la ventana privada. La última repetición focalizada pasó: 9 ejecutadas, 1 opcional omitida. La importación real de la muestra sintética en la instancia aislada terminó: un fragmento, cinco elementos en el snapshot final, tres hallazgos en el registro y todas las citas contrastadas con el original. Se guardó una compactación y no quedaron resúmenes finales pendientes. Se cerró esa instancia.
+
+Instalada y abierta `/Applications/PAIMON.app`, **0.16.0 (34)**, con firma ad hoc estricta válida. El ZIP coincide con el ejecutable instalado y el enlace del proyecto apunta a Aplicaciones. Se conservan actual **0.16.0 (34)** y anterior **0.15.2 (33)**. La revisión visual sigue pendiente; no se afirma validación en macOS 26.

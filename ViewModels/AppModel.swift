@@ -288,7 +288,10 @@ final class AppModel {
         let context=session?.context ?? sessionContext
         let backend=value.summaryBackend(googleAllowed:settings.googleEnabled==true)
         switch backend {
-        case .apple: return FoundationSummaryEngine(template:template,context:context)
+        case .apple:
+            let cache:SessionSummaryCompactionCache?
+            if let session,let store { cache=SessionSummaryCompactionCache(store:store,session:session.id) } else { cache=nil }
+            return FoundationSummaryEngine(template:template,context:context,compactionCache:cache)
         case .mlx: return MLXSummaryEngine(settings:settings,template:template,context:context)
         case .google: return GoogleSummaryEngine(client:googleClient,model:value.googleModel ?? GoogleAIClient.defaultModel,template:template,context:context)
         }

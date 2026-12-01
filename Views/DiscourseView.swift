@@ -7,8 +7,8 @@ struct DiscourseView: View {
     @State private var findings: [DiscourseFinding] = []
     @State private var topics: [DiscourseTopic] = []
     @State private var speakers: [SpeakerParticipation] = []
-    @State private var state: DiscourseState?
-    @State private var stale = false
+    @State private var processing:DiscourseProgress?
+    private var stale:Bool { processing?.needsRefresh==true }
     @State private var page = 0
     @State private var topic: String?
     @State private var error: String?
@@ -52,7 +52,7 @@ struct DiscourseView: View {
                         ProgressView().controlSize(.small)
                         Button("Cancelar") { model.cancelDiscourse() }
                     } else {
-                        Button("Analizar discurso") { model.analyzeDiscourse() }
+                        Button(model.ui(processing?.canResume==true && !model.active ? "Continuar análisis":"Analizar discurso")) { model.analyzeDiscourse() }
                             .disabled(model.selected == nil || model.pressure || model.waitingForMemoryRecovery || model.summaryWorking || [.importing,.preparing,.stopping].contains(model.state) || DiscourseAnalyzer.unavailableReason != nil)
                     }
                     Spacer()
@@ -60,8 +60,22 @@ struct DiscourseView: View {
                 if !model.discourseStatus.isEmpty { Text(model.ui(model.discourseStatus)).font(.caption).foregroundStyle(.secondary) }
                 if let reason = DiscourseAnalyzer.unavailableReason { Text(model.ui(reason)).font(.caption).foregroundStyle(.secondary) }
                 if stale { Text("El texto o el contexto cambió. Actualiza el análisis antes de exportarlo.").font(.caption).foregroundStyle(.secondary) }
-                if let state {
-                    Text(model.ui(state.final ? "Análisis final del texto disponible" : model.active ? "Análisis provisional":"Análisis parcial guardado") + " · " + state.updated.formatted(date: .omitted, time: .shortened))
+                if let processing,processing.total>0 {
+                    VStack(alignment:.leading,spacing:5) {
+                        HStack {
+                            Text("\(processing.processed) de \(processing.total) fragmentos revisados")
+                            Spacer(minLength:8)
+                            Text(processing.fraction,format:.percent.precision(.fractionLength(0)))
+                        }.font(.caption).monospacedDigit()
+                        ProgressView(value:processing.fraction)
+                            .accessibilityLabel(Text("Progreso del análisis de discurso"))
+                        if processing.canResume && !model.discourseWorking {
+                            Text("Continúa desde el avance guardado.").font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                if let state=processing?.state {
+                    Text(model.ui(processing?.isFinal==true ? "Análisis final del texto disponible" : model.active ? "Análisis provisional":"Análisis parcial guardado") + " · " + state.updated.formatted(date: .omitted, time: .shortened))
                         .font(.caption).foregroundStyle(.secondary)
                     if state.rejected > 0 {
                         Text("Se omitieron algunas interpretaciones sin citas verificables. Los resultados mostrados se conservan.").font(.caption).foregroundStyle(.secondary)
@@ -116,6 +130,7 @@ struct DiscourseView: View {
                 }
             }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
         }
+        .onChange(of:model.selected) { page=0;topic=nil;processing=nil;findings=[];topics=[];speakers=[];error=nil }
         .task(id: Request(session: model.selected, revision: model.discourseRevision, correction: model.sentimentRevision, context: model.sessionContext.engineIdentifier(backend: "discourse"),
                           tick: model.active ? Int(model.elapsed / 5) : 0, section: section.rawValue, page: page, topic: topic)) {
             await reload()
@@ -145,11 +160,12 @@ struct DiscourseView: View {
     }
 
     private func reload() async {
-        guard let session = model.selectedSession, let store = model.store else { return }
+        guard let session = model.selectedSession, let store = model.store else {
+            processing=nil;findings=[];topics=[];speakers=[];error=nil
+            return
+        }
         do {
-            let saved = try await store.session(id: session.id) ?? session
-            let cached = try await store.discourseState(session: session.id)
-            let revision = try await store.transcriptRevision(session: session.id)
+            let progress=try await store.discourseProgress(session:session.id)
             var items: [DiscourseFinding] = []
             var map: [DiscourseTopic] = []
             var participation: [SpeakerParticipation] = []
@@ -160,8 +176,7 @@ struct DiscourseView: View {
             }
             try Task.checkCancellation()
             guard model.selected == session.id else { return }
-            state = cached; findings = items; topics = map; speakers = participation
-            stale = cached.map { $0.stamp != DiscourseAnalyzer.stamp(session: saved, revision: revision) } ?? false
+            processing=progress;findings=items;topics=map;speakers=participation
             error = nil
         } catch is CancellationError {
         } catch { self.error = error.localizedDescription }

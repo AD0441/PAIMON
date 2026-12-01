@@ -1,4 +1,4 @@
-# Limitaciones pendientes · PAIMON 0.15.2
+# Limitaciones pendientes · PAIMON 0.16.0
 
 - Se compila para macOS 26.0+, pero este equipo ejecuta macOS 27.3. Hace falta repetir las pruebas en macOS 26 y una sesión de varias horas antes de considerar una distribución estable.
 - El idioma de interfaz español/inglés no traduce transcripciones ni informes guardados. Mensajes de frameworks y cuadros de macOS pueden seguir el idioma del sistema.
@@ -54,3 +54,9 @@ La reducción del prompt y el reintento dirigido corrigen el rechazo de extensi�
 ## Discurso por lotes pequeños · 0.15.2
 
 Las pruebas nativas con un corpus sintético denso y evolución explícita pasaron; no se volvió a procesar la transcripción privada del usuario para esta corrección. Reducir lotes y recuperar una respuesta incompleta no garantiza interpretar correctamente cada argumento. El contexto sigue limitado a doce hallazgos seleccionados; relaciones distantes pueden quedar sin identificar. La compactación adicional del contexto mediante otro modelo no está implementada en esta versión. La revisión visual, las sesiones prolongadas y macOS 26 continúan pendientes.
+
+## Reutilización de compactaciones · 0.16.0
+
+La caché evita solicitudes solo cuando coinciden las fuentes y configuración. No acelera un primer resumen ni reemplaza la validación de citas. Está limitada a las compactaciones del motor Apple; no cambia MLX, Google AI o la extracción de Discurso. Una prueba sintética con 12 fuentes pasó de tres solicitudes nativas a cero al repetirla, con idénticos resultados; no es un benchmark general de latencia, RAM total o energía. La huella del cliente no incluye los servicios de modelos de Apple.
+
+La barra de Discurso cuenta filas revisadas, no hallazgos extraídos. Un 100 % puede incluir interpretaciones rechazadas por falta de evidencia; los avisos se conservan. Siguen pendientes la precisión con sesiones reales largas, macOS 26 y una prueba sostenida de memoria global.
