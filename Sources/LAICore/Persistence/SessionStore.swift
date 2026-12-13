@@ -127,6 +127,19 @@ public actor SessionStore {
         let s=try statement(sql,values:values); defer { sqlite3_finalize(s) }
         guard sqlite3_step(s)==SQLITE_DONE else { throw failure() }
     }
+    /// No suspension is allowed inside a transaction: the actor must retain
+    /// exclusive ownership of this SQLite connection until commit or rollback.
+    private func withImmediateTransaction<T>(_ operation:() throws -> T) throws -> T {
+        try write("BEGIN IMMEDIATE",[])
+        do {
+            let value=try operation()
+            try write("COMMIT",[])
+            return value
+        } catch {
+            try? write("ROLLBACK",[])
+            throw error
+        }
+    }
     public func save(_ session: Session) throws { try write("INSERT INTO sessions(id,created,data) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET created=excluded.created,data=excluded.data",[session.id.uuidString,String(session.created.timeIntervalSince1970),try encode(session)]) }
     public func updateExistingSession(_ session:Session) throws -> Bool {
         try write("UPDATE sessions SET created=?,data=? WHERE id=?",
@@ -140,8 +153,7 @@ public actor SessionStore {
     func appendSpeakerTurns(_ turns:[SpeakerTurn],source:AudioSource,session:UUID) throws {
         guard !turns.isEmpty else { return }
         let sessionID=session.uuidString
-        try write("BEGIN IMMEDIATE",[])
-        do {
+        try withImmediateTransaction {
             for turn in turns.sorted(by:{$0.start==$1.start ? $0.speaker<$1.speaker : $0.start<$1.start}) {
                 // The worker returns turns clipped to a ten-second window.
                 guard turn.start.isFinite,turn.end.isFinite,turn.end>turn.start,turn.end-turn.start<=10.001 else { continue }
@@ -152,10 +164,6 @@ public actor SessionStore {
                 try write("INSERT OR IGNORE INTO speaker_turns(session,speaker,source,start,end) VALUES(?,?,?,?,?)",
                           [sessionID,turn.speaker,source.rawValue,String(turn.start),String(turn.end)])
             }
-            try write("COMMIT",[])
-        } catch {
-            try? write("ROLLBACK",[])
-            throw error
         }
     }
     public func speakers(for segments:[TranscriptSegment],session:UUID) throws -> [String:SessionSpeaker] {
@@ -201,12 +209,10 @@ public actor SessionStore {
         return Data(base64Encoded:String(cString:value))
     }
     public func saveAudioBookmark(_ bookmark:Data,session:UUID) throws {
-        try write("BEGIN IMMEDIATE",[])
-        do {
+        try withImmediateTransaction {
             try write("DELETE FROM vocal_analysis WHERE session=?",[session.uuidString])
             try write("INSERT INTO session_review(session,audio_bookmark) VALUES(?,?) ON CONFLICT(session) DO UPDATE SET audio_bookmark=excluded.audio_bookmark",[session.uuidString,bookmark.base64EncodedString()])
-            try write("COMMIT",[])
-        } catch { try? write("ROLLBACK",[]); throw error }
+        }
     }
 
     @discardableResult
@@ -214,8 +220,7 @@ public actor SessionStore {
                                accepting review:TranscriptReviewSuggestion? = nil) throws -> TranscriptSegment {
         let corrected=text.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !corrected.isEmpty else { throw LAIError.message("Escribe el texto del fragmento antes de guardar.") }
-        guard sqlite3_exec(db,"BEGIN IMMEDIATE",nil,nil,nil)==SQLITE_OK else { throw failure() }
-        do {
+        return try withImmediateTransaction {
             guard let record=try self.session(id:session),!["recording","paused","importing"].contains(record.status) else {
                 throw LAIError.message("Termina la sesión antes de corregir la transcripción.")
             }
@@ -243,11 +248,7 @@ public actor SessionStore {
                 try write("UPDATE segments SET data=? WHERE session=? AND id=?",[try encode(segment),session.uuidString,id])
                 try write("INSERT INTO session_review(session,transcript_revision) VALUES(?,1) ON CONFLICT(session) DO UPDATE SET transcript_revision=transcript_revision+1",[session.uuidString])
             }
-            guard sqlite3_exec(db,"COMMIT",nil,nil,nil)==SQLITE_OK else { throw failure() }
             return segment
-        } catch {
-            sqlite3_exec(db,"ROLLBACK",nil,nil,nil)
-            throw error
         }
     }
     public func reviewNeighbors(session:UUID, sequence:Int64, source:AudioSource) throws -> [TranscriptSegment] {
@@ -279,8 +280,7 @@ public actor SessionStore {
     }
     public func saveReviewBatch(_ suggestions:[TranscriptReviewSuggestion],session:UUID,batch:String,
                                segment:TranscriptSegment,expectedRevision:Int64,expectedContext:SessionContext? = nil) throws {
-        guard sqlite3_exec(db,"BEGIN IMMEDIATE",nil,nil,nil)==SQLITE_OK else { throw failure() }
-        do {
+        try withImmediateTransaction {
             guard let record=try self.session(id:session),!["recording","paused","importing"].contains(record.status),
                   try transcriptRevision(session:session)==expectedRevision, record.context==expectedContext,
                   let current=try segmentByID(session:session,id:segment.id),current.text==segment.text else {
@@ -293,8 +293,7 @@ public actor SessionStore {
                           [suggestion.id,session.uuidString,batch,try encode(suggestion)])
             }
             try write("INSERT OR IGNORE INTO transcript_review_completed(session,batch) VALUES(?,?)",[session.uuidString,batch])
-            guard sqlite3_exec(db,"COMMIT",nil,nil,nil)==SQLITE_OK else { throw failure() }
-        } catch { sqlite3_exec(db,"ROLLBACK",nil,nil,nil); throw error }
+        }
     }
     public func rejectReview(id:String,session:UUID) throws {
         let query=try statement("SELECT data FROM transcript_review_suggestions WHERE id=? AND session=?",values:[id,session.uuidString])
@@ -415,8 +414,7 @@ public actor SessionStore {
     }
     /// Facts and the cursor commit together. A failed generation never advances either.
     public func save(_ snapshot: SummarySnapshot,additionalFindings:[Finding]=[],replaceRegister:Bool=false) throws {
-        guard sqlite3_exec(db,"BEGIN IMMEDIATE",nil,nil,nil)==SQLITE_OK else { throw failure() }
-        do {
+        try withImmediateTransaction {
             guard (snapshot.transcriptRevision ?? 0)==(try transcriptRevision(session:snapshot.sessionID)) else {
                 throw LAIError.message("La transcripción cambió. Actualiza el resumen.")
             }
@@ -432,8 +430,7 @@ public actor SessionStore {
             try importFindings(snapshot.findings+additionalFindings,session:snapshot.sessionID,template:snapshot.summaryTemplate ?? .meeting,revision:seq)
             try write("INSERT INTO finding_import(snapshot) VALUES(?)",[String(seq)])
             if snapshot.isFinal { try completeFinalSummary(session:snapshot.sessionID) }
-            guard sqlite3_exec(db,"COMMIT",nil,nil,nil)==SQLITE_OK else { throw failure() }
-        } catch { sqlite3_exec(db,"ROLLBACK",nil,nil,nil); throw error }
+        }
     }
     private func importFindings(_ values:[Finding],session:UUID,template:SummaryTemplate,revision:Int64) throws {
         for value in values where value.kind != .topic && value.kind != .overview {
@@ -459,15 +456,13 @@ public actor SessionStore {
         var rows:[(Int64,SummarySnapshot)]=[]
         while sqlite3_step(s)==SQLITE_ROW { rows.append((sqlite3_column_int64(s,0),try decode(SummarySnapshot.self,s,1))) }
         guard !rows.isEmpty else { return true }
-        guard sqlite3_exec(db,"BEGIN IMMEDIATE",nil,nil,nil)==SQLITE_OK else { throw failure() }
-        do {
+        try withImmediateTransaction {
             // Newer versions win if two snapshots describe the same fact.
             for (seq,snapshot) in rows.reversed() {
                 try importFindings(snapshot.findings,session:snapshot.sessionID,template:snapshot.summaryTemplate ?? .meeting,revision:seq)
                 try write("INSERT OR IGNORE INTO finding_import(snapshot) VALUES(?)",[String(seq)])
             }
-            guard sqlite3_exec(db,"COMMIT",nil,nil,nil)==SQLITE_OK else { throw failure() }
-        } catch { sqlite3_exec(db,"ROLLBACK",nil,nil,nil); throw error }
+        }
         return false
     }
     public func findings(session:UUID,template:SummaryTemplate,kind:FindingKind?=nil,kinds:[FindingKind]=[],limit:Int=120,offset:Int=0) throws -> [Finding] {
@@ -610,14 +605,12 @@ public actor SessionStore {
         let cursor=sqlite3_column_int64(state,0),watermark=sqlite3_column_int64(state,1)
         if cursor>=watermark { return true }
         let rows=try segmentsForIndex(after:cursor,through:watermark,limit:max(1,min(200,limit)))
-        guard sqlite3_exec(db,"BEGIN IMMEDIATE",nil,nil,nil)==SQLITE_OK else { throw failure() }
-        do {
+        return try withImmediateTransaction {
             for (seq,text) in rows { try write("INSERT OR REPLACE INTO transcript_search(rowid,text) VALUES(?,?)",[String(seq),text]) }
             let end=rows.last?.0 ?? watermark
             try write("UPDATE search_backfill SET cursor=? WHERE id=1",[String(end)])
-            guard sqlite3_exec(db,"COMMIT",nil,nil,nil)==SQLITE_OK else { throw failure() }
             return end>=watermark || rows.isEmpty
-        } catch { sqlite3_exec(db,"ROLLBACK",nil,nil,nil); throw error }
+        }
     }
     private func segmentsForIndex(after:Int64,through:Int64,limit:Int) throws -> [(Int64,String)] {
         let s=try statement("SELECT seq,json_extract(data,'$.text') FROM segments WHERE seq>? AND seq<=? ORDER BY seq LIMIT ?",values:[String(after),String(through),String(limit)])
@@ -736,8 +729,7 @@ extension SessionStore {
     }
     public func commitDiscourse(_ findings:[DiscourseFinding],session:Session,stamp:String,revision:Int64,
                                 through:Int64,final:Bool,rejected:Int) throws {
-        guard sqlite3_exec(db,"BEGIN IMMEDIATE",nil,nil,nil)==SQLITE_OK else { throw failure() }
-        do {
+        try withImmediateTransaction {
             guard let record=try self.session(id:session.id),record.context==session.context,
                   try transcriptRevision(session:session.id)==revision else {
                 throw LAIError.message("La transcripción o el contexto cambió. Actualiza el análisis.")
@@ -760,8 +752,7 @@ extension SessionStore {
             state.rejected+=rejected
             state.updated=Date()
             try write("INSERT OR REPLACE INTO discourse_state(session,data) VALUES(?,?)",[session.id.uuidString,try encode(state)])
-            guard sqlite3_exec(db,"COMMIT",nil,nil,nil)==SQLITE_OK else { throw failure() }
-        } catch { sqlite3_exec(db,"ROLLBACK",nil,nil,nil); throw error }
+        }
     }
     public func participation(session:UUID) throws -> [SpeakerParticipation] {
         let row=try statement("""
@@ -981,22 +972,20 @@ extension SessionStore {
         guard key.count==64,(1...2).contains(values.count),values.filter({$0.kind == .overview}).count==1 else { return }
         let data=try encode(values)
         guard data.utf8.count<=96*1024 else { return }
-        try write("BEGIN IMMEDIATE",[])
-        do {
-            guard try self.session(id:session) != nil else { try write("ROLLBACK",[]);return }
+        try withImmediateTransaction {
+            guard try self.session(id:session) != nil else { return }
             for value in values {
                 guard (value.kind == .overview || value.kind == .topic),!value.evidence.isEmpty,
                       value.evidence.allSatisfy({ evidence in
                           guard let original=try? segmentByID(session:session,id:evidence.segmentID) else { return false }
                           return original.start==evidence.start && original.end==evidence.end && original.text.range(of:evidence.quote,options:.literal) != nil
-                      }) else { try write("ROLLBACK",[]);return }
+                      }) else { return }
             }
             let revision=try transcriptRevision(session:session)
             try write("INSERT OR REPLACE INTO summary_compactions(session,cache_key,revision,touched,data) VALUES(?,?,?,?,?)",
                       [session.uuidString,key,String(revision),String(Date().timeIntervalSince1970),data])
             try write("DELETE FROM summary_compactions WHERE session=? AND cache_key NOT IN (SELECT cache_key FROM summary_compactions WHERE session=? ORDER BY touched DESC,rowid DESC LIMIT 16)",[session.uuidString,session.uuidString])
-            try write("COMMIT",[])
-        } catch { try? write("ROLLBACK",[]);throw error }
+        }
     }
     public func clearSummaryCompactions(session:UUID) throws {
         try write("DELETE FROM summary_compactions WHERE session=?",[session.uuidString])
