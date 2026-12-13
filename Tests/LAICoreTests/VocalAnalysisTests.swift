@@ -48,6 +48,25 @@ import Testing
     #expect(micPoints.allSatisfy { ($0.pitch ?? 0) > 300 })
 }
 
+@Test(arguments:[8_000.0,48_000.0])
+func vocalArchiveKeepsPlaybackAndTimingWhenInputSampleRateChanges(_ archiveRate:Double) async throws {
+    let directory=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at:directory) }
+    let archive=AudioArchive(directory:directory)
+    try await archive.append(.init(samples:Array(repeating:0.1,count:Int(archiveRate)),sampleRate:archiveRate,start:0,source:.system))
+    try await archive.append(.init(samples:Array(repeating:0.2,count:16_000),sampleRate:16_000,start:6,source:.system))
+    await archive.close()
+    let track=try #require(VocalAudioTrack.archived(in:directory).first)
+    let file=try AVAudioFile(forReading:track.url)
+    let lines=try String(contentsOf:directory.appendingPathComponent("timing.jsonl"),encoding:.utf8).split(separator:"\n")
+    let second=try #require(try JSONSerialization.jsonObject(with:Data(lines[1].utf8)) as? [String:Any])
+    #expect(second["sampleRate"] as? Double == archiveRate)
+    #expect(second["frames"] as? Int64 == file.length-Int64(archiveRate))
+    let range=try #require(try await track.playbackRange(start:6.2,end:6.7))
+    #expect(abs(range.lowerBound-1.2)<0.001)
+    #expect(abs(range.upperBound-1.7)<0.001)
+}
+
 @Test func vocalEvidenceSelectsOnlyOverlappingTranscriptFromTheSameSource() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
