@@ -1,4 +1,4 @@
-# Arquitectura y privacidad · PAIMON 0.16.0
+# Arquitectura y privacidad · PAIMON 0.16.1
 
 El producto se llama **PAIMON**, con el descriptor **Local Audio Intelligence** y el lema **Transformando sonido en conocimiento.** El nombre visible, el ejecutable y el bundle `.app` usan PAIMON. Se conserva `local.audio.intelligence` como identidad de preferencias y permisos, así como la carpeta de datos anterior para evitar migraciones innecesarias. La marca vigente se conserva en `Resources/Brand` mediante fuentes SVG/PNG reproducibles; los iconos anteriores quedan en el historial de Git. El ICNS generado se carga mediante los mecanismos nativos de macOS. No intervienen modelos ni recursos remotos en la identidad visual.
 
@@ -122,3 +122,14 @@ El bucle consume únicamente las fuentes realmente procesadas, conserva las rest
 El esquema SQLite 6 agrega `summary_compactions`, con hasta 16 entradas de 96 KiB por sesión. Las correcciones, eliminaciones de fragmentos y renombrados de voces invalidan la caché; las citas se contrastan con la sesión al guardar. El borrado de sesión actúa por cascada y la reconstrucción explícita vacía su caché antes de comenzar. Añadir contenido nuevo conserva los grupos anteriores que no cambiaron. No se guardan pesos, PCM ni archivos auxiliares.
 
 Discurso obtiene su progreso con un conteo indexado de filas y el cursor confirmado. «Revisados» incluye los fragmentos descartados deliberadamente como duplicados o parciales. Tras una corrección se muestra la necesidad de actualizar y se reinicia el conteo vigente. La barra no expresa calidad, cobertura semántica ni tiempo restante.
+
+
+## Persistencia y procesos · 0.16.1
+
+SQLite concentra preparación, binding y transacciones síncronas. SessionSchema conserva el esquema 7 fuera del inicializador; la conexión pasa a ser propiedad del actor solo tras completarlo. El contexto final usa los índices para seleccionar tres filas iniciales y tres recientes por categoría, y decodifica como máximo 24 hallazgos.
+
+La cola final pagina por (created, session) con una cota capturada al comenzar. Cada coordenada se intenta una vez por pase; borrar trabajos completados no desplaza un OFFSET y los proveedores fallidos no bloquean la siguiente página. Las guardas comprueban tipos, identidad y orden canónico.
+
+El journal de eliminación no usa FK con sessions. Registra una intención antes de retirar audio, renombra dentro del mismo volumen durante el DELETE y recupera conforme al estado confirmado. El barrido trabaja en páginas de 50 secuencias estables y usa temporalmente timeout cero. El mantenimiento captura secuencias concretas en una tabla TEMP de enteros antes del checkpoint y retira solo esas intenciones; las purgas concurrentes posteriores se conservan. La tabla TEMP desaparece con la conexión y no guarda transcripción ni PCM.
+
+LocalWorker usa descriptores no bloqueantes, bloques de hasta 16 KiB y framing por bytes. Las esperas ceden con backoff acotado, el deadline usa ContinuousClock y el cierre se comparte en una tarea no cancelada con el solicitante. El límite por respuesta es 2 MB. Los callers actuales usan 30/180 s; se rechazan plazos inválidos o superiores a un día.

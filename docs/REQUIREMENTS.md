@@ -1,7 +1,7 @@
 # PAIMON — Requisitos y estado del producto
 
 - **Versión del documento:** 1.5 · **Fecha:** 16 de noviembre de 2026.
-- **Base revisada:** PAIMON 0.16.0 (34); los estados históricos de la matriz conservan su evidencia original.
+- **Base revisada:** PAIMON 0.16.1 (35); los estados históricos de la matriz conservan su evidencia original.
 - **Producto:** PAIMON · Local Audio Intelligence · Transformando sonido en conocimiento.
 - **Autor:** Sebastián Pastén F.
 
@@ -270,3 +270,16 @@ Validación y límites: [VALIDATION.md](VALIDATION.md#recuperación-del-resumen-
 | DIS-05 | V datos | Conteo indexado desde cursor confirmado, porcentaje, actualización tras correcciones y acción Continuar análisis. Revisión visual pendiente. |
 
 [Comparación y límites](CRAFT-IMPROVEMENTS.md).
+
+
+## 22. Calidad, recuperación y borrado · 0.16.1
+
+| Código | Estado | Evidencia |
+| --- | --- | --- |
+| AUD-06 | V datos | Formato convertido y tiempos de archivo coinciden en 8/48 kHz, preservando pausas y fuentes. |
+| MEM-06 | V protocolo | E/S por bloques, respuesta acotada, timeout/cancelación y cierre/reinicio de procesos sintéticos. Pesos MLX/Parakeet no medidos de nuevo. |
+| RES-07 | V datos | Contexto final con consultas acotadas e índice; recuperación de 55 trabajos, empates y coordenadas corruptas. |
+| PRV-07 | V datos | Journal de borrado, rollback, recuperación pre/postcommit, lectores/writers concurrentes, links, NUL y aviso de limpieza pendiente. |
+| CAL-01 | V acotada | Revisión independiente por cinco ejes, prueba de mutación, batería completa y generación nativa adicional. |
+
+[Alcance y resultados](CODE-QUALITY.md).

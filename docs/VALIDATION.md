@@ -531,3 +531,14 @@ PAIMON_TEST_SUMMARY_CACHE=1 PAIMON_COMPACTION_REPORT=/tmp/paimon-cache-report.js
 La segunda orden requiere Apple Intelligence disponible y ejecuta inferencia local. La política de presión de memoria no cambia. La compilación Release de revisión pasó. Se abrió una instancia nueva con audio sintético y almacenamiento aislado; el controlador visual falló al conectarse en dos intentos, por lo que la revisión visual sigue pendiente. No se inspeccionó la ventana privada. La última repetición focalizada pasó: 9 ejecutadas, 1 opcional omitida. La importación real de la muestra sintética en la instancia aislada terminó: un fragmento, cinco elementos en el snapshot final, tres hallazgos en el registro y todas las citas contrastadas con el original. Se guardó una compactación y no quedaron resúmenes finales pendientes. Se cerró esa instancia.
 
 Instalada y abierta `/Applications/PAIMON.app`, **0.16.0 (34)**, con firma ad hoc estricta válida. El ZIP coincide con el ejecutable instalado y el enlace del proyecto apunta a Aplicaciones. Se conservan actual **0.16.0 (34)** y anterior **0.15.2 (33)**. La revisión visual sigue pendiente; no se afirma validación en macOS 26.
+
+
+## Calidad y recuperación · PAIMON 0.16.1 (35)
+
+El 13 de diciembre de 2026, en Apple M1 de 8 GB y macOS 27.3 con Xcode 27.2: 203 pruebas registradas, 188 ejecutadas sin fallos y 15 opcionales omitidas. Una integración Apple adicional pasó: 189 pruebas distintas ejecutadas y 14 opcionales no ejecutadas en este pase.
+
+Foundation Models real conservó generación y citas con el nuevo esquema: 12 fuentes sintéticas, tres solicitudes iniciales y cero al repetir, resultados idénticos. No se infiere ahorro global de RAM o energía de este caso.
+
+Las regresiones reproducen pérdida de intervalos al cambiar frecuencia, cancelación incorrecta del worker, recorrido completo del contexto, recuperación limitada a 50 trabajos y pérdida de audio ante SQLite bloqueado. Se comprueban rollback, inicialización, enlaces, identificadores dañados, lectores/writers y la carrera exacta entre snapshot y checkpoint. La mutación intencional del lector fue detectada, se restauró el archivo y pasó la batería. Una segunda revisión aprobó el alcance.
+
+No se leyeron transcripciones privadas. Release 0.16.1 (35) compilada e instalada, firma estricta y ZIP verificados. La instancia sintetica completo transcripcion y sintesis con cinco elementos y citas originales. Los conteos del historial existente se conservaron sin leer su texto. Respaldos actual 0.16.1 y anterior 0.16.0; publicacion de GitHub pendiente. [Informe completo](CODE-QUALITY.md).

@@ -1,4 +1,4 @@
-# Limitaciones pendientes · PAIMON 0.16.0
+# Limitaciones pendientes · PAIMON 0.16.1
 
 - Se compila para macOS 26.0+, pero este equipo ejecuta macOS 27.3. Hace falta repetir las pruebas en macOS 26 y una sesión de varias horas antes de considerar una distribución estable.
 - El idioma de interfaz español/inglés no traduce transcripciones ni informes guardados. Mensajes de frameworks y cuadros de macOS pueden seguir el idioma del sistema.
@@ -60,3 +60,12 @@ Las pruebas nativas con un corpus sintético denso y evolución explícita pasar
 La caché evita solicitudes solo cuando coinciden las fuentes y configuración. No acelera un primer resumen ni reemplaza la validación de citas. Está limitada a las compactaciones del motor Apple; no cambia MLX, Google AI o la extracción de Discurso. Una prueba sintética con 12 fuentes pasó de tres solicitudes nativas a cero al repetirla, con idénticos resultados; no es un benchmark general de latencia, RAM total o energía. La huella del cliente no incluye los servicios de modelos de Apple.
 
 La barra de Discurso cuenta filas revisadas, no hallazgos extraídos. Un 100 % puede incluir interpretaciones rechazadas por falta de evidencia; los avisos se conservan. Siguen pendientes la precisión con sesiones reales largas, macOS 26 y una prueba sostenida de memoria global.
+
+
+## Calidad y eliminación · 0.16.1
+
+Las pruebas de pipes comprueban el protocolo con procesos sintéticos; no son un benchmark nuevo de pesos Parakeet/MLX. El contexto final conserva la selección anterior, ahora mediante consultas acotadas, sin demostrar mayor precisión semántica.
+
+El borrado retira datos y audio gestionados por PAIMON. Si SQLite sigue en uso o falla la retirada de archivos, el journal permanece y se muestra limpieza pendiente para reintentar al abrir. Una colisión preserva las copias ambiguas. Las pruebas siembran estados de interrupción y provocan errores de commit; no simulan un corte eléctrico ni certifican borrado físico de SSD o snapshots externos.
+
+La validación usa macOS 27.3 y PCM/sesiones sintéticas. Siguen pendientes macOS 26, captura prolongada y mediciones de recursos totales. [Revisión detallada](CODE-QUALITY.md).

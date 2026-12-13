@@ -1,6 +1,6 @@
 # Revisión de calidad · PAIMON 0.16.1 (35)
 
-Revisión cerrada el 13 de diciembre de 2026 sobre la base inicialmente limpia b8506f0ef8e9b1cf9c623d3328e94c43dcdf317c. Se aplicó code-review-and-quality y una segunda revisión independiente. No quedan cambios requeridos en el alcance revisado. El empaquetado e instalación aún deben comprobarse.
+Revisión cerrada el 13 de diciembre de 2026 sobre la base inicialmente limpia b8506f0ef8e9b1cf9c623d3328e94c43dcdf317c. Se aplicó code-review-and-quality y una segunda revisión independiente. No quedan cambios requeridos en el alcance revisado. Release compilada e instalada; firma estricta y paquete verificados.
 
 ## Correcciones y organización
 
@@ -42,3 +42,12 @@ Para repetir: ./script/test.sh. La prueba nativa opcional requiere PAIMON_TEST_S
 ## Límites
 
 Faltan macOS 26, sesiones reales prolongadas y mediciones de CPU/memoria global/energía. Los ensayos de pipes usan procesos sintéticos; no miden pesos Parakeet/MLX. Los estados de interrupción se siembran en fixtures, sin provocar cortes eléctricos. No hubo revisión manual de interfaz ni se certifica borrado físico de SSD, snapshots o exportaciones externas. La aprobación cubre los flujos citados y no certifica toda la aplicación como libre de defectos.
+
+
+## Entrega verificada
+
+Release 0.16.1 (35), firma ad hoc estricta correcta. Instalada y abierta en Aplicaciones; el enlace del proyecto apunta a esa copia. El ejecutable del ZIP coincide con el instalado y se preservaron los conteos de sesiones/fragmentos existentes tras migrar al esquema 7, sin leer su texto. Respaldos: actual 0.16.1 (35), anterior 0.16.0 (34).
+
+La instancia nueva de prueba importo la muestra local sintetica con reconocimiento real: un fragmento definitivo y cinco elementos en el snapshot final, incluido resumen general. Todas las citas coinciden con el original y no quedan resumenes finales pendientes en esa instancia. Se cerro el proceso de revision. No es una comprobacion visual ni una captura en vivo.
+
+SHA-256 del ZIP actual: 9302dd8514361310e07649a5aa4e47dff21f955eac9c14ef8adc261dbd5934a2. Publicacion de GitHub pendiente de verificar.
