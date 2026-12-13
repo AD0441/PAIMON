@@ -12,103 +12,21 @@ public actor SessionStore {
             if let connection { sqlite3_close(connection) }
             throw LAIError.message("No se pudo abrir SQLite")
         }
-        db=connection
-        sqlite3_busy_timeout(connection, 3000)
-        sqlite3_create_function_v2(connection,"lai_contains",2,SQLITE_UTF8|SQLITE_DETERMINISTIC,nil,{ context,_,values in
-            guard let values,let a=sqlite3_value_text(values[0]),let b=sqlite3_value_text(values[1]) else { sqlite3_result_int(context,0); return }
-            sqlite3_result_int(context,String(cString:a).range(of:String(cString:b),options:[.caseInsensitive,.diacriticInsensitive],locale:Locale(identifier:"es")) != nil ? 1:0)
-        },nil,nil,nil)
-        let schema="""
-        PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON;
-        CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, created REAL NOT NULL, data TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS segments(seq INTEGER PRIMARY KEY AUTOINCREMENT, session TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE, id TEXT NOT NULL, start REAL NOT NULL, data TEXT NOT NULL, UNIQUE(session,id));
-        CREATE INDEX IF NOT EXISTS segments_session ON segments(session,seq);
-        CREATE TABLE IF NOT EXISTS summaries(seq INTEGER PRIMARY KEY AUTOINCREMENT, session TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE, data TEXT NOT NULL);
-        CREATE INDEX IF NOT EXISTS summaries_session ON summaries(session,seq);
-        CREATE INDEX IF NOT EXISTS sessions_created ON sessions(created DESC,id);
-        CREATE TABLE IF NOT EXISTS findings(session TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE, template TEXT NOT NULL, key TEXT NOT NULL, kind TEXT NOT NULL, anchor TEXT NOT NULL, start REAL NOT NULL, data TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(session,template,key));
-        CREATE INDEX IF NOT EXISTS findings_page ON findings(session,template,kind,start,key);
-        CREATE INDEX IF NOT EXISTS findings_anchor ON findings(session,template,kind,anchor);
-        CREATE TABLE IF NOT EXISTS finding_import(snapshot INTEGER PRIMARY KEY REFERENCES summaries(seq) ON DELETE CASCADE);
-        CREATE TABLE IF NOT EXISTS summary_compactions(
-            session TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-            cache_key TEXT NOT NULL, revision INTEGER NOT NULL, touched REAL NOT NULL,
-            data TEXT NOT NULL, PRIMARY KEY(session,cache_key)
-        );
-        CREATE INDEX IF NOT EXISTS compactions_lru ON summary_compactions(session,touched);
-        CREATE TRIGGER IF NOT EXISTS compaction_segment_update AFTER UPDATE OF data ON segments BEGIN
-          DELETE FROM summary_compactions WHERE session=new.session;
-        END;
-        CREATE TRIGGER IF NOT EXISTS compaction_segment_delete AFTER DELETE ON segments BEGIN
-          DELETE FROM summary_compactions WHERE session=old.session;
-        END;
-        CREATE TABLE IF NOT EXISTS summary_metrics(id TEXT PRIMARY KEY,session TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,created REAL NOT NULL,data TEXT NOT NULL);
-        CREATE INDEX IF NOT EXISTS summary_metrics_session ON summary_metrics(session,created);
-        CREATE TABLE IF NOT EXISTS session_review(session TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE, transcript_revision INTEGER NOT NULL DEFAULT 0, audio_bookmark TEXT);
-        CREATE TABLE IF NOT EXISTS assistant_turns(seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, session TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE, data TEXT NOT NULL);
-        CREATE INDEX IF NOT EXISTS assistant_turns_session ON assistant_turns(session,seq);
-        CREATE TABLE IF NOT EXISTS vocal_analysis(session TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE, source TEXT NOT NULL, updated REAL NOT NULL, data TEXT NOT NULL, PRIMARY KEY(session,source));
-        CREATE TABLE IF NOT EXISTS transcript_review_suggestions(id TEXT PRIMARY KEY, session TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE, batch TEXT NOT NULL, data TEXT NOT NULL);
-        CREATE INDEX IF NOT EXISTS transcript_review_session ON transcript_review_suggestions(session,batch);
-        CREATE TABLE IF NOT EXISTS transcript_review_completed(session TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE, batch TEXT NOT NULL, PRIMARY KEY(session,batch));
-        CREATE TABLE IF NOT EXISTS summary_final_jobs(session TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,created REAL NOT NULL);
-        CREATE INDEX IF NOT EXISTS summary_jobs_queue ON summary_final_jobs(created,session);
-        CREATE TABLE IF NOT EXISTS bookmarks(id TEXT PRIMARY KEY, session TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE, time REAL NOT NULL, data TEXT NOT NULL);
-        CREATE INDEX IF NOT EXISTS bookmarks_session_time ON bookmarks(session,time,id);
-        CREATE INDEX IF NOT EXISTS segments_session_time ON segments(session,start);
-        CREATE TABLE IF NOT EXISTS discourse_jobs(session TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE, created REAL NOT NULL);
-        CREATE TABLE IF NOT EXISTS discourse_state(session TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE, data TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS discourse_findings(session TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE, id TEXT NOT NULL, kind TEXT NOT NULL, topic TEXT NOT NULL, start REAL NOT NULL, data TEXT NOT NULL, PRIMARY KEY(session,id));
-        CREATE INDEX IF NOT EXISTS discourse_page ON discourse_findings(session,kind,start,id);
-        CREATE TABLE IF NOT EXISTS live_vocal(session TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE, id TEXT NOT NULL, start REAL NOT NULL, data TEXT NOT NULL, PRIMARY KEY(session,id));
-        CREATE INDEX IF NOT EXISTS live_vocal_time ON live_vocal(session,start);
-        CREATE VIRTUAL TABLE IF NOT EXISTS transcript_search USING fts5(text, tokenize='unicode61 remove_diacritics 2', prefix='2 3');
-        INSERT INTO transcript_search(transcript_search,rank) VALUES('secure-delete',1);
-        CREATE TRIGGER IF NOT EXISTS segment_search_insert AFTER INSERT ON segments BEGIN
-          INSERT INTO transcript_search(rowid,text) VALUES(new.seq,json_extract(new.data,'$.text'));
-        END;
-        CREATE TRIGGER IF NOT EXISTS segment_search_update AFTER UPDATE OF data ON segments BEGIN
-          DELETE FROM transcript_search WHERE rowid=old.seq;
-          INSERT INTO transcript_search(rowid,text) VALUES(new.seq,json_extract(new.data,'$.text'));
-        END;
-        CREATE TRIGGER IF NOT EXISTS segment_search_delete AFTER DELETE ON segments BEGIN
-          DELETE FROM transcript_search WHERE rowid=old.seq;
-        END;
-        CREATE TABLE IF NOT EXISTS search_backfill(id INTEGER PRIMARY KEY CHECK(id=1),cursor INTEGER NOT NULL,watermark INTEGER NOT NULL);
-        INSERT OR IGNORE INTO search_backfill SELECT 1,0,COALESCE(MAX(seq),0) FROM segments;
-        CREATE TABLE IF NOT EXISTS session_speakers(
-            session TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-            id TEXT NOT NULL, number INTEGER NOT NULL, name TEXT, PRIMARY KEY(session,id)
-        );
-        CREATE TABLE IF NOT EXISTS speaker_turns(
-            session TEXT NOT NULL, speaker TEXT NOT NULL, source TEXT NOT NULL,
-            start REAL NOT NULL, end REAL NOT NULL, PRIMARY KEY(session,speaker,start,end),
-            FOREIGN KEY(session,speaker) REFERENCES session_speakers(session,id) ON DELETE CASCADE
-        );
-        CREATE INDEX IF NOT EXISTS speaker_turns_time ON speaker_turns(session,source,start,end);
-        CREATE TABLE IF NOT EXISTS transcript_sentiment(
-            session TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
-            version INTEGER NOT NULL, stamp TEXT NOT NULL, data TEXT NOT NULL
-        );
-        CREATE TRIGGER IF NOT EXISTS sentiment_segment_insert AFTER INSERT ON segments BEGIN
-          DELETE FROM transcript_sentiment WHERE session=new.session;
-        END;
-        CREATE TRIGGER IF NOT EXISTS sentiment_segment_update AFTER UPDATE ON segments BEGIN
-          DELETE FROM transcript_sentiment WHERE session=new.session;
-        END;
-        CREATE TRIGGER IF NOT EXISTS sentiment_segment_delete AFTER DELETE ON segments BEGIN
-          DELETE FROM transcript_sentiment WHERE session=old.session;
-        END;
-        CREATE TRIGGER IF NOT EXISTS sentiment_speaker_update AFTER UPDATE OF name ON session_speakers BEGIN
-          DELETE FROM transcript_sentiment WHERE session=new.session;
-        END;
-        CREATE TRIGGER IF NOT EXISTS compaction_speaker_update AFTER UPDATE OF name ON session_speakers BEGIN
-          DELETE FROM summary_compactions WHERE session=new.session;
-        END;
-        PRAGMA user_version=6;
-        """
-        guard sqlite3_exec(connection,schema,nil,nil,nil)==SQLITE_OK else { sqlite3_close(connection); throw LAIError.message("No se pudo crear la base de datos") }
-        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: self.directory.appendingPathComponent("sessions.sqlite").path)
+        do {
+            sqlite3_busy_timeout(connection, 3000)
+            sqlite3_create_function_v2(connection,"lai_contains",2,SQLITE_UTF8|SQLITE_DETERMINISTIC,nil,{ context,_,values in
+                guard let values,let a=sqlite3_value_text(values[0]),let b=sqlite3_value_text(values[1]) else { sqlite3_result_int(context,0); return }
+                sqlite3_result_int(context,String(cString:a).range(of:String(cString:b),options:[.caseInsensitive,.diacriticInsensitive],locale:Locale(identifier:"es")) != nil ? 1:0)
+            },nil,nil,nil)
+            guard sqlite3_exec(connection,SessionSchema.sql,nil,nil,nil)==SQLITE_OK else { throw LAIError.message("No se pudo crear la base de datos") }
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: self.directory.appendingPathComponent("sessions.sqlite").path)
+            do { try SessionDeletionJournal(db:connection,directory:self.directory).recoverPending() }
+            catch { if sqlite3_get_autocommit(connection)==0 { throw error } }
+            db=connection
+        } catch {
+            sqlite3_close(connection)
+            throw error
+        }
     }
     isolated deinit { sqlite3_close(db) }
     private func encode<T: Encodable>(_ value: T) throws -> String { String(decoding:try JSONEncoder().encode(value),as:UTF8.self) }
@@ -491,10 +409,21 @@ public actor SessionStore {
         let row=try SQLite.statement(in:db,"SELECT created,session FROM summary_final_jobs ORDER BY created DESC,session DESC LIMIT 1")
         defer { sqlite3_finalize(row) }
         guard sqlite3_step(row)==SQLITE_ROW else { return nil }
-        guard let text=sqlite3_column_text(row,1),let id=UUID(uuidString:String(cString:text)) else {
+        return try finalJobCursor(row,created:0,session:1)
+    }
+    private func finalJobCursor(_ row:OpaquePointer,created:Int32,session:Int32) throws -> SummaryJobCursor {
+        let storage=sqlite3_column_type(row,created)
+        let value=sqlite3_column_double(row,created)
+        guard storage==SQLITE_FLOAT || storage==SQLITE_INTEGER,value.isFinite,
+              sqlite3_column_type(row,session)==SQLITE_TEXT,sqlite3_column_bytes(row,session)==36,
+              let text=sqlite3_column_text(row,session) else {
             throw LAIError.message("El registro de resumen pendiente no es válido")
         }
-        return .init(created:sqlite3_column_double(row,0),session:id)
+        let key=String(cString:text)
+        guard let id=UUID(uuidString:key),id.uuidString==key else {
+            throw LAIError.message("El registro de resumen pendiente no es válido")
+        }
+        return .init(created:value,session:id)
     }
     public func pendingFinalJobs(after:SummaryJobCursor?=nil,through:SummaryJobCursor?=nil,limit:Int=50) throws -> [SummaryFinalJob] {
         var clauses:[String]=[]
@@ -509,12 +438,14 @@ public actor SessionStore {
         }
         let filter=clauses.isEmpty ? "":" WHERE "+clauses.joined(separator:" AND ")
         values.append(String(max(1,min(limit,50))))
-        let rows=try SQLite.statement(in:db,"SELECT s.data,j.created FROM summary_final_jobs j JOIN sessions s ON s.id=j.session"+filter+" ORDER BY j.created,j.session LIMIT ?",values:values)
+        let rows=try SQLite.statement(in:db,"SELECT s.data,j.created,j.session FROM summary_final_jobs j JOIN sessions s ON s.id=j.session"+filter+" ORDER BY j.created,j.session LIMIT ?",values:values)
         defer { sqlite3_finalize(rows) }
         var jobs:[SummaryFinalJob]=[]
         while sqlite3_step(rows)==SQLITE_ROW {
             let record=try decode(Session.self,rows)
-            jobs.append(.init(session:record,cursor:.init(created:sqlite3_column_double(rows,1),session:record.id)))
+            let cursor=try finalJobCursor(rows,created:1,session:2)
+            guard cursor.session==record.id else { throw LAIError.message("El registro de resumen pendiente no coincide con su sesión") }
+            jobs.append(.init(session:record,cursor:cursor))
         }
         return jobs
     }
@@ -676,19 +607,14 @@ public actor SessionStore {
         let first=try segments(session:session,limit:1)
         return first.first?.1.id
     }
-    public func delete(session: UUID) throws {
-        let folder=directory.appendingPathComponent(session.uuidString,isDirectory:true)
-        if FileManager.default.fileExists(atPath:folder.path) { try FileManager.default.removeItem(at:folder) }
-        try SQLite.write(in:db,"DELETE FROM sessions WHERE id=?",[session.uuidString])
-        // Keep free pages reusable while history remains. Reclaim them once the
-        // last session is removed without rewriting any surviving transcripts.
-        let remaining=try SQLite.statement(in:db,"SELECT 1 FROM sessions LIMIT 1")
-        let status=sqlite3_step(remaining)
-        sqlite3_finalize(remaining)
-        guard status==SQLITE_ROW || status==SQLITE_DONE else { throw SQLite.failure(in:db) }
-        if status==SQLITE_DONE { try SQLite.write(in:db,"VACUUM",[]) }
-        guard sqlite3_wal_checkpoint_v2(db,nil,SQLITE_CHECKPOINT_TRUNCATE,nil,nil)==SQLITE_OK else { throw SQLite.failure(in:db) }
+    @discardableResult
+    public func delete(session:UUID) throws -> SessionDeletionResult {
+        try SessionDeletionJournal(db:db,directory:directory).delete(session:session)
     }
+    public func pendingSessionDeletionCount() throws -> Int {
+        try SessionDeletionJournal(db:db,directory:directory).pendingCount()
+    }
+
 }
 
 

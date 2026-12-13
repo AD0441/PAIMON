@@ -1,4 +1,5 @@
 import Foundation
+import CSQLite
 import Testing
 @testable import LAIApp
 import LAICore
@@ -236,6 +237,28 @@ struct AppModelTests {
         #expect(fixture.defaults.string(forKey:"lastSelectedSession")==nil)
         #expect(model.searchHits.map(\.sessionID)==[retained.id])
         #expect(try await fixture.store.sessions().map(\.id)==[retained.id])
+    }
+
+    @Test func deletionClearsPresentationAndWarnsWhenCommittedCleanupIsDeferred() async throws {
+        let fixture=try ModelFixture();defer{fixture.clean()}
+        let session=try await fixture.session("Limpieza pendiente")
+        let model=fixture.model();await model.select(session.id)
+        let folder=fixture.directory.appendingPathComponent(session.id.uuidString)
+        try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
+        try Data([1,2,3]).write(to:folder.appendingPathComponent("system.caf"))
+        var reader:OpaquePointer?
+        #expect(sqlite3_open(fixture.directory.appendingPathComponent("sessions.sqlite").path,&reader)==SQLITE_OK)
+        defer { sqlite3_exec(reader,"ROLLBACK",nil,nil,nil);sqlite3_close(reader) }
+        #expect(sqlite3_exec(reader,"BEGIN; SELECT data FROM sessions",nil,nil,nil)==SQLITE_OK)
+        await model.delete(session)
+        #expect(model.selected==nil)
+        #expect(!model.sessions.contains{$0.id==session.id})
+        #expect(model.message?.contains("limpieza pendiente")==true)
+        #expect(try await fixture.store.session(id:session.id)==nil)
+        #expect(try await fixture.store.pendingSessionDeletionCount()==1)
+        #expect(sqlite3_exec(reader,"ROLLBACK",nil,nil,nil)==SQLITE_OK)
+        let reopened=try SessionStore(directory:fixture.directory)
+        #expect(try await reopened.pendingSessionDeletionCount()==0)
     }
 
     @Test func followUpPaginatesTheFilteredRegisterAndRetainsEvidence() async throws {

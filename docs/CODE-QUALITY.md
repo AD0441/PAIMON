@@ -1,29 +1,44 @@
-# Revisión de calidad · 13 de diciembre de 2026
+# Revisión de calidad · PAIMON 0.16.1 (35)
 
-Base revisada: `b8506f0ef8e9b1cf9c623d3328e94c43dcdf317c`, checkout inicialmente limpio. Skill `code-review-and-quality`; revisión por cinco ejes y una segunda perspectiva independiente. No se leen transcripciones privadas ni se descargan modelos.
+Revisión cerrada el 13 de diciembre de 2026 sobre la base inicialmente limpia b8506f0ef8e9b1cf9c623d3328e94c43dcdf317c. Se aplicó code-review-and-quality y una segunda revisión independiente. No quedan cambios requeridos en el alcance revisado. El empaquetado e instalación aún deben comprobarse.
 
-Batería inicial: 178 pruebas registradas, 163 ejecutadas sin fallos y 15 opcionales omitidas.
+## Correcciones y organización
 
-## Hallazgos existentes y alcance
+| Problema confirmado | Mejora y evidencia |
+| --- | --- |
+| Tiempos del formato de entrada tras convertir audio | Se registran frames/frecuencia realmente escritos y se reutiliza el descriptor de tiempos. La regresión falló antes a 8 y 48 kHz y pasa después. |
+| Pipe bloqueante, lectura de un byte y cierre sin plazo | E/S no bloqueante por bloques de hasta 16 KiB, framing persistente, límite de 2 MB, cancelación, timeout monotónico y cierre compartido acotado. Pruebas de lectura/escritura, UTF-8, varias líneas, tamaño, reinicio y child que ignora TERM. |
+| Contexto final recorría todo el registro | Consultas indexadas de los primeros/últimos tres hallazgos por categoría; se ordenan seis candidatos como máximo. Cobertura de empates, solapes, aislamiento y fila intermedia inválida no seleccionada. |
+| Nueve protocolos SQL duplicados | Primitivas síncronas canónicas en SQLite, sin suspensión dentro de transacciones. Un fallo tras DELETE e INSERT restaura registro y cursor. |
+| Recuperación solo de los primeros 50 trabajos | Cursor estable (created, session), watermark y páginas acotadas. El caso de 55 trabajos falló antes y pasa; se validan identidad y coordenadas corruptas y se respetan presión/cooldown. |
+| Audio borrado antes de un DELETE fallido | Intent duradero, renombrado reversible por UUID y recuperación según estado confirmado. Pruebas de lock, rechazo del commit, interrupciones, links y coherencia de selección/historial. |
+| Limpieza de arranque podía esperar por cada intent | Barrido por secuencia, timeout cero temporal restaurado al terminar y un mantenimiento global. Snapshot exacto de secuencias antes del checkpoint; prueba de carrera con otra conexión. |
+| Posible doble cierre al fallar init | La conexión se entrega al actor al terminar la inicialización. Prueba de esquema inválido y reparación; esquema SQL separado del ciclo de vida. |
 
-- Required · AudioArchive registra frames/frecuencia de entrada después de convertir al formato del CAF. Al cambiar el formato entre capturas se pierde ese intervalo en reproducción/análisis. Registrar el formato realmente escrito y reutilizar el handle de tiempos, evitando abrir/buscar/cerrar cada fragmento.
-- Required · LocalWorker bloquea lectura/escritura y lee un byte por llamada; la cancelación espera al watchdog y el cierre puede esperar sin límite. Usar E/S no bloqueante por bloques, límite de línea, reloj monotónico y cierre acotado.
-- Required · finalContext decodifica todo el registro aunque conserva hasta seis hallazgos por categoría. Consultar extremos con índices y límites SQL.
-- Consider · Nueve copias del protocolo transaccional en SessionStore. Sustituir por un helper síncrono único que conserve atomicidad y rollback sin awaits dentro.
-- Pendiente de resolución · Recuperación de resúmenes recorre solo los primeros 50 trabajos, y un fallo antiguo puede dejar sin turno a posteriores.
-- Pendiente de resolución · Borrado de audio y SQLite no es atómico; una falla de SQLite puede ocurrir después de borrar audio. Una solución completa requiere recuperación de una retirada reversible, no solo invertir dos instrucciones.
+SessionStore queda bajo 1.000 líneas. El journal, el esquema y las primitivas SQL tienen responsabilidades propias; no se agregan dependencias ni modelos.
 
-Se separan correcciones y refactorización. No se considera terminada una auditoría total ni una certificación de seguridad. Las comprobaciones y decisiones se actualizarán en este mismo archivo.
+## Privacidad y errores
 
-## Avance verificado
+El journal guarda UUID, secuencia y fase. Deriva rutas solo de UUID canónicas y utiliza lstat para detectar enlaces sin seguir destinos externos. Una colisión conserva ambas copias y el marcador, permitiendo abrir otros historiales. Los marcadores dañados, incluido NUL, no construyen rutas ni detienen la paginación.
 
-Correcciones de audio, E/S local, consulta acotada y unificación de nueve transacciones revisadas por una segunda perspectiva independiente. La regresión de audio falló antes en 8/48 kHz; la de cancelación falló antes en lectura y escritura; la de contexto falló al decodificar una fila intermedia no seleccionada. Tras corregir, batería predeterminada: 187 registradas, 172 ejecutadas sin fallos, 15 omitidas. Integración Apple adicional: una aprobada, tres solicitudes iniciales y cero al repetir resultados idénticos (12 fuentes sintéticas; 11,154 s / 0,00174 s; huella del cliente 13,89 MiB, no servicios Apple ni medición global).
+Al abrir, una sesión viva recupera el audio retirado; una eliminada completa la purga. Los fallos poscommit se representan como limpieza pendiente y la interfaz retira la sesión y avisa en español/inglés. El snapshot TEMP guarda solo las secuencias elegibles: una purga posterior al checkpoint conserva su marcador. Una transacción cuyo rollback falle impide entregar esa conexión como operativa.
 
-Mutación: se invirtió temporalmente la condición del límite de la respuesta. `localWorkerPreservesBufferedLinesAndSplitUTF8` falló; se restauró exactamente el archivo (SHA-256 `46b4bd7160c4978976380d14ae55e009bf773b33bb70972aaf1d2de4d4689d58`) y la batería pasó. Es una comprobación puntual, no un índice de mutación de todo el proyecto.
+FTS5 secure-delete ya estaba activado desde 978b818. La prueba de purga ahora busca términos normalizados en minúsculas; no se agrega rebuild al arranque. No se abrieron transcripciones privadas ni se enviaron audio/texto a servicios externos.
 
-El usuario pidió cerrar la revisión antes de actualizar app/GitHub. Se amplía el pase para resolver también paginación de recuperación y borrado recuperable. No se publica todavía la compilación.
+## Verificación
 
+Apple M1, 8 GB, macOS 27.3, Xcode 27.2; destino mínimo macOS 26.0.
 
-Cola de recuperación: reproducido el límite de 50 intentos con 55 trabajos sintéticos; corregido mediante cursor estable `(created,session)` y watermark. Cada trabajo recibe un intento por pase, incluso si falla; las nuevas llegadas quedan para otro pase y se respetan presión/cooldown. Pruebas focalizadas de orden, empates, eliminaciones y memoria aprobadas. Segunda revisión verificó uso del índice y sugirió reforzar la aserción de trabajo final pendiente, aplicada.
+- Base: 178 pruebas registradas, 163 ejecutadas sin fallos y 15 opcionales omitidas.
+- Final: 203 registradas, 188 ejecutadas sin fallos y 15 opcionales omitidas.
+- Integración Apple adicional aprobada: 189 pruebas distintas ejecutadas; 14 opcionales no ejecutadas en este pase.
+- Foundation Models real: 12 fuentes sintéticas, tres solicitudes iniciales y cero al repetir compactaciones, con resultados idénticos. Tiempos: 27,682 s y 0,00267 s; huella del cliente 13,89 MiB, excluyendo servicios Apple. Es un caso de reutilización, no un benchmark general de latencia, RAM o energía.
+- Mutación puntual: invertir la condición de tamaño hizo fallar localWorkerPreservesBufferedLinesAndSplitUTF8. Se restauró el archivo byte por byte (SHA-256 46b4bd7160c4978976380d14ae55e009bf773b33bb70972aaf1d2de4d4689d58) y pasó la batería. No es un índice de mutación global.
+- El primer ensayo extenso encontró contención entre pipes con 2 s y SQLite bloqueado 3 s. Los fixtures de procesos se serializan y sus escenarios de éxito disponen de 10 s; los ensayos de timeout 50 ms y cancelación 400 ms mantienen sus límites. Los plazos productivos no cambian.
+- Segunda revisión sin cambios requeridos pendientes y git diff --check limpio.
 
-Borrado: reproducido fallo con SQLite bloqueado: se perdía audio pero permanecía sesión. Se está implementando journal duradero por UUID y retirada reversible `.deleting-UUID` en el mismo volumen. Recuperación al abrir: sesión viva restaura audio; sesión eliminada retira cuarentena y limpia SQLite. Errores de limpieza poscommit se devuelven como resultado tipado para actualizar UI y advertir sin fingir que el registro permanece. Las entradas con errores no bloquean otros historiales. SQL síncrono compartido en helper interno para evitar duplicar transacciones. Este apartado aún está en desarrollo; no se ha instalado ni publicado.
+Para repetir: ./script/test.sh. La prueba nativa opcional requiere PAIMON_TEST_SUMMARY_CACHE=1 y el filtro nativeHierarchicalCompactionReusesValidatedReductionsAcrossEngineInstances; PAIMON_COMPACTION_REPORT permite guardar el resultado en una ruta temporal.
+
+## Límites
+
+Faltan macOS 26, sesiones reales prolongadas y mediciones de CPU/memoria global/energía. Los ensayos de pipes usan procesos sintéticos; no miden pesos Parakeet/MLX. Los estados de interrupción se siembran en fixtures, sin provocar cortes eléctricos. No hubo revisión manual de interfaz ni se certifica borrado físico de SSD, snapshots o exportaciones externas. La aprobación cubre los flujos citados y no certifica toda la aplicación como libre de defectos.

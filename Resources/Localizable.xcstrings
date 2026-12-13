@@ -7457,6 +7457,39 @@
           }
         }
       }
+    },
+    "Hay eliminaciones con limpieza pendiente. PAIMON volverá a intentarlo al abrir.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some deletions still need cleanup. PAIMON will retry when it opens."
+          }
+        }
+      }
+    },
+    "Sesión eliminada. Queda limpieza pendiente.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session deleted. Cleanup is still pending."
+          }
+        }
+      }
+    },
+    "PAIMON volverá a intentarlo al abrir.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PAIMON will retry when it opens."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

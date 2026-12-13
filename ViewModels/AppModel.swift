@@ -181,6 +181,11 @@ final class AppModel {
         do { try await store?.recoverInterrupted(); await refreshSessions()
             let saved=preferences.string(forKey:"lastSelectedSession").flatMap(UUID.init(uuidString:))
             if let id=saved ?? sessions.first?.id { await select(id) } } catch { message=error.localizedDescription }
+        do {
+            if try await store?.pendingSessionDeletionCount() ?? 0 > 0 {
+                message=ui("Hay eliminaciones con limpieza pendiente. PAIMON volverá a intentarlo al abrir.")
+            }
+        } catch { message=error.localizedDescription }
         await googleClient.setEnabled(settings.googleEnabled==true)
         googleKeySaved=(try? await googleClient.hasKey()) ?? false
         googleStatus=settings.googleEnabled==true ? (googleKeySaved ? "Clave disponible en el Llavero; conexión sin comprobar.":"Google AI activado; falta guardar una clave."):"Google AI desactivado; procesamiento local."
@@ -941,7 +946,8 @@ final class AppModel {
         guard (current?.id != session.id || !active),let store else { return }
         do {
             await coordinator?.cancel(session:session.id)
-            try await store.delete(session:session.id)
+            let deletion=try await store.delete(session:session.id)
+            sessions.removeAll{$0.id==session.id}
             if current?.id==session.id { current=nil }
             searchRequest=UUID()
             searching=false
@@ -952,6 +958,9 @@ final class AppModel {
             }
             await refreshSessions()
             if globalSearchMode { await searchAllTranscripts() }
+            if case .cleanupPending(let reason)=deletion {
+                message=ui("Sesión eliminada. Queda limpieza pendiente.")+" "+reason+" "+ui("PAIMON volverá a intentarlo al abrir.")
+            }
         } catch { message=error.localizedDescription }
     }
     func rename() async {
