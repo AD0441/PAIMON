@@ -77,3 +77,21 @@ func localWorkerRejectsInvalidTimeoutsWithoutBreakingTheConnection(_ timeout:Dou
         await worker.stop()
     } catch { await worker.stop();throw error }
 }
+
+@Test(.timeLimit(.minutes(1)))
+func localWorkerRejectsConcurrentRequestsAndJoinsStopBeforeRestart() async throws {
+    let worker=LocalWorker()
+    try await worker.start(executable:"/bin/sleep",arguments:["30"])
+    let pending=Task { try await worker.request(Data("primera".utf8),timeout:2) }
+    try await Task.sleep(for:.milliseconds(35))
+    await #expect(throws:LAIError.self) { try await worker.request(Data("segunda".utf8),timeout:2) }
+    async let first:Void=worker.stop()
+    async let second:Void=worker.stop()
+    _=await(first,second)
+    await #expect(throws:LAIError.self) { try await pending.value }
+    try await worker.start(executable:"/bin/cat",arguments:[])
+    do {
+        #expect(try await worker.request(Data("nuevo proceso".utf8),timeout:2)==Data("nuevo proceso".utf8))
+        await worker.stop()
+    } catch { await worker.stop();throw error }
+}
