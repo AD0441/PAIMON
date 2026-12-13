@@ -50,6 +50,17 @@ private actor PartialFailureSummary:SummarizationEngine {
     func unload() {}
 }
 
+private actor RecoveryProbeEngine:SummarizationEngine {
+    let available:Bool
+    init(available:Bool) { self.available=available }
+    func availability(locale:String) -> String? { available ? nil:"Motor no disponible en esta prueba" }
+    func summarize(segments:[TranscriptSegment],previous:[Finding],final:Bool,locale:String) -> [Finding] {
+        guard let first=segments.first else { return previous }
+        return [Finding(kind:.overview,text:first.text,segmentID:first.id,quote:first.text,start:first.start,end:first.end)]
+    }
+    func unload() {}
+}
+
 @MainActor
 private struct ModelFixture {
     let directory=FileManager.default.temporaryDirectory.appendingPathComponent("PAIMON-AppTests-\(UUID())")
@@ -111,6 +122,30 @@ struct AppModelTests {
         #expect(try await fixture.store.pendingFinalSession()==nil)
         #expect(try await fixture.store.latestSummary(session:session.id)?.isFinal==true)
         #expect(try await fixture.store.segments(session:session.id).count==1)
+    }
+
+    @Test func finalRecoveryAttemptsJobsBeyondTheFirstPageDespiteOlderUnavailableProviders() async throws {
+        let fixture=try ModelFixture();defer{fixture.clean()}
+        var queued:[Session]=[]
+        for index in 0..<55 {
+            let record=try await fixture.session("Recuperación \(index)")
+            try await fixture.store.requestFinalSummary(session:record.id)
+            queued.append(record)
+        }
+        let last=try #require(queued.last)
+        var attempted:[UUID]=[]
+        let model=AppModel(store:fixture.store,preferences:fixture.defaults,summaryEngine:{ record in
+            if let record { attempted.append(record.id) }
+            return RecoveryProbeEngine(available:record?.id==last.id)
+        })
+        await model.select(last.id)
+        await model.finishTranscript(last,requestSummary:true)
+        await model.waitForSummaryRecovery()
+        #expect(attempted.count==55)
+        #expect(Set(attempted)==Set(queued.map(\.id)))
+        #expect(try await fixture.store.latestSummary(session:last.id)?.isFinal==true)
+        #expect(try await !fixture.store.processingProgress(session:last.id).finalQueued)
+        #expect(try await fixture.store.pendingFinalSession() != nil)
     }
 
     @Test func newPressureWarningCancelsScheduledRecovery() async throws {

@@ -260,13 +260,30 @@ final class AppModel {
             }
             await self.summaryTask?.value
             do {
-                guard !self.active,!self.pressure else { return }
-                let jobs=try await self.store?.pendingFinalSessions() ?? []
-                for session in jobs {
-                    guard !self.active,!self.pressure else { break }
-                    // Each job gets one attempt. An unavailable provider on an
-                    // older session must not block newer saved transcripts.
-                    await self.updateSummary(final:true,for:session)
+                guard let store=self.store else { return }
+                guard let watermark=try await store.pendingFinalSummaryWatermark() else {
+                    self.pressureInterruptions=0
+                    return
+                }
+                var cursor:SummaryJobCursor?
+                while true {
+                    try Task.checkCancellation()
+                    guard !self.active,!self.pressure,!self.waitingForMemoryRecovery else {
+                        self.summaryRecoveryRequested=true
+                        return
+                    }
+                    let jobs=try await store.pendingFinalJobs(after:cursor,through:watermark)
+                    guard !jobs.isEmpty else { break }
+                    for job in jobs {
+                        try Task.checkCancellation()
+                        guard !self.active,!self.pressure,!self.waitingForMemoryRecovery else {
+                            self.summaryRecoveryRequested=true
+                            return
+                        }
+                        // Each coordinate gets one attempt, including failed jobs.
+                        await self.updateSummary(final:true,for:job.session)
+                        cursor=job.cursor
+                    }
                 }
                 if try await self.store?.pendingFinalSession()==nil,!self.pressure { self.pressureInterruptions=0 }
             } catch { self.summaryStatus="Síntesis pendiente: \(error.localizedDescription)" }

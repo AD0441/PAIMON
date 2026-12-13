@@ -52,6 +52,7 @@ public actor SessionStore {
         CREATE INDEX IF NOT EXISTS transcript_review_session ON transcript_review_suggestions(session,batch);
         CREATE TABLE IF NOT EXISTS transcript_review_completed(session TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE, batch TEXT NOT NULL, PRIMARY KEY(session,batch));
         CREATE TABLE IF NOT EXISTS summary_final_jobs(session TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,created REAL NOT NULL);
+        CREATE INDEX IF NOT EXISTS summary_jobs_queue ON summary_final_jobs(created,session);
         CREATE TABLE IF NOT EXISTS bookmarks(id TEXT PRIMARY KEY, session TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE, time REAL NOT NULL, data TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS bookmarks_session_time ON bookmarks(session,time,id);
         CREATE INDEX IF NOT EXISTS segments_session_time ON segments(session,start);
@@ -510,11 +511,38 @@ public actor SessionStore {
     public func completeFinalSummary(session:UUID) throws { try write("DELETE FROM summary_final_jobs WHERE session=?",[session.uuidString]) }
     public func pendingFinalSession() throws -> Session? { try pendingFinalSessions(limit:1).first }
     public func pendingFinalSessions(limit:Int=50) throws -> [Session] {
-        let s=try statement("SELECT s.data FROM summary_final_jobs j JOIN sessions s ON s.id=j.session ORDER BY j.created LIMIT ?",values:[String(max(1,min(limit,50)))])
-        defer { sqlite3_finalize(s) }
-        var sessions:[Session]=[]
-        while sqlite3_step(s)==SQLITE_ROW { sessions.append(try decode(Session.self,s)) }
-        return sessions
+        try pendingFinalJobs(limit:limit).map(\.session)
+    }
+    public func pendingFinalSummaryWatermark() throws -> SummaryJobCursor? {
+        let row=try statement("SELECT created,session FROM summary_final_jobs ORDER BY created DESC,session DESC LIMIT 1")
+        defer { sqlite3_finalize(row) }
+        guard sqlite3_step(row)==SQLITE_ROW else { return nil }
+        guard let text=sqlite3_column_text(row,1),let id=UUID(uuidString:String(cString:text)) else {
+            throw LAIError.message("El registro de resumen pendiente no es válido")
+        }
+        return .init(created:sqlite3_column_double(row,0),session:id)
+    }
+    public func pendingFinalJobs(after:SummaryJobCursor?=nil,through:SummaryJobCursor?=nil,limit:Int=50) throws -> [SummaryFinalJob] {
+        var clauses:[String]=[]
+        var values:[String]=[]
+        if let after {
+            clauses.append("(j.created,j.session) > (CAST(? AS REAL),?)")
+            values += [String(after.created),after.session.uuidString]
+        }
+        if let through {
+            clauses.append("(j.created,j.session) <= (CAST(? AS REAL),?)")
+            values += [String(through.created),through.session.uuidString]
+        }
+        let filter=clauses.isEmpty ? "":" WHERE "+clauses.joined(separator:" AND ")
+        values.append(String(max(1,min(limit,50))))
+        let rows=try statement("SELECT s.data,j.created FROM summary_final_jobs j JOIN sessions s ON s.id=j.session"+filter+" ORDER BY j.created,j.session LIMIT ?",values:values)
+        defer { sqlite3_finalize(rows) }
+        var jobs:[SummaryFinalJob]=[]
+        while sqlite3_step(rows)==SQLITE_ROW {
+            let record=try decode(Session.self,rows)
+            jobs.append(.init(session:record,cursor:.init(created:sqlite3_column_double(rows,1),session:record.id)))
+        }
+        return jobs
     }
     public func save(_ metrics:SummaryRunMetrics) throws {
         try write("INSERT INTO summary_metrics(id,session,created,data) VALUES(?,?,?,?)",[metrics.id.uuidString,metrics.sessionID.uuidString,String(metrics.created.timeIntervalSince1970),try encode(metrics)])
