@@ -485,15 +485,22 @@ public actor SessionStore {
     public func finalContext(session:UUID,template:SummaryTemplate) throws -> [Finding] {
         var result:[Finding]=[]
         for kind in [FindingKind.decision,.task,.question,.concept] {
-            let s=try statement("SELECT data FROM findings WHERE session=? AND template=? AND kind=? ORDER BY start,key",values:[session.uuidString,template.rawValue,kind.rawValue])
-            defer { sqlite3_finalize(s) }
-            // Keep early and recent commitments, without materializing the full register.
-            var first:[Finding]=[],last:[Finding]=[]
-            while sqlite3_step(s)==SQLITE_ROW {
-                let finding=try decode(Finding.self,s)
-                if first.count<3 { first.append(finding) } else { last.append(finding); if last.count>3 { last.removeFirst() } }
-            }
-            result += first+last
+            let filter=[session.uuidString,template.rawValue,kind.rawValue]
+            // Both index walks stop at three rows. The union only sorts and
+            // deduplicates those six candidates, never the complete register.
+            let rows=try statement("""
+                WITH earliest AS (
+                    SELECT start,key,data FROM findings WHERE session=? AND template=? AND kind=?
+                    ORDER BY start,key LIMIT 3
+                ), latest AS (
+                    SELECT start,key,data FROM findings WHERE session=? AND template=? AND kind=?
+                    ORDER BY start DESC,key DESC LIMIT 3
+                )
+                SELECT data FROM (SELECT * FROM earliest UNION SELECT * FROM latest)
+                ORDER BY start,key
+                """,values:filter+filter)
+            defer { sqlite3_finalize(rows) }
+            while sqlite3_step(rows)==SQLITE_ROW { result.append(try decode(Finding.self,rows)) }
         }
         return result
     }
