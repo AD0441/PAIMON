@@ -88,6 +88,9 @@ import PDFKit
     let afterOneDeletion=try Data(contentsOf:database)
     for marker in ["SessionPurgeMarker","TranscriptPurgeMarker","CorrectedPurgeMarker","SummaryPurgeMarker","NotePurgeMarker","MetricsPurgeMarker"] {
         #expect(afterOneDeletion.range(of:Data(marker.utf8))==nil)
+        // FTS tokenizes to lowercase; the original casing alone would miss
+        // terms retained in shadow index blocks.
+        #expect(afterOneDeletion.range(of:Data(marker.lowercased().utf8))==nil)
     }
 
     try await store.delete(session:survivor.id)
