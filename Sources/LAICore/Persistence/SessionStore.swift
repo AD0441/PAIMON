@@ -111,58 +111,32 @@ public actor SessionStore {
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: self.directory.appendingPathComponent("sessions.sqlite").path)
     }
     isolated deinit { sqlite3_close(db) }
-    private func statement(_ sql: String, values: [String] = []) throws -> OpaquePointer {
-        var s: OpaquePointer?
-        guard sqlite3_prepare_v2(db,sql,-1,&s,nil)==SQLITE_OK, let s else { throw failure() }
-        for (i,v) in values.enumerated() {
-            let result=v.withCString { sqlite3_bind_text(s,Int32(i+1),$0,-1,unsafeBitCast(-1, to: sqlite3_destructor_type.self)) }
-            if result != SQLITE_OK { sqlite3_finalize(s); throw failure() }
-        }; return s
-    }
-    private func failure() -> LAIError { .message("SQLite: \(String(cString:sqlite3_errmsg(db)))") }
     private func encode<T: Encodable>(_ value: T) throws -> String { String(decoding:try JSONEncoder().encode(value),as:UTF8.self) }
     private func decode<T: Decodable>(_ type: T.Type, _ s: OpaquePointer, _ col: Int32 = 0) throws -> T {
-        guard let p=sqlite3_column_text(s,col) else { throw failure() }; return try JSONDecoder().decode(type,from:Data(String(cString:p).utf8))
+        guard let p=sqlite3_column_text(s,col) else { throw SQLite.failure(in:db) }; return try JSONDecoder().decode(type,from:Data(String(cString:p).utf8))
     }
-    private func write(_ sql: String, _ values: [String]) throws {
-        let s=try statement(sql,values:values); defer { sqlite3_finalize(s) }
-        guard sqlite3_step(s)==SQLITE_DONE else { throw failure() }
-    }
-    /// No suspension is allowed inside a transaction: the actor must retain
-    /// exclusive ownership of this SQLite connection until commit or rollback.
-    private func withImmediateTransaction<T>(_ operation:() throws -> T) throws -> T {
-        try write("BEGIN IMMEDIATE",[])
-        do {
-            let value=try operation()
-            try write("COMMIT",[])
-            return value
-        } catch {
-            try? write("ROLLBACK",[])
-            throw error
-        }
-    }
-    public func save(_ session: Session) throws { try write("INSERT INTO sessions(id,created,data) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET created=excluded.created,data=excluded.data",[session.id.uuidString,String(session.created.timeIntervalSince1970),try encode(session)]) }
+    public func save(_ session: Session) throws { try SQLite.write(in:db,"INSERT INTO sessions(id,created,data) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET created=excluded.created,data=excluded.data",[session.id.uuidString,String(session.created.timeIntervalSince1970),try encode(session)]) }
     public func updateExistingSession(_ session:Session) throws -> Bool {
-        try write("UPDATE sessions SET created=?,data=? WHERE id=?",
+        try SQLite.write(in:db,"UPDATE sessions SET created=?,data=? WHERE id=?",
                   [String(session.created.timeIntervalSince1970),try encode(session),session.id.uuidString])
         return sqlite3_changes(db)>0
     }
     public func append(_ segment: TranscriptSegment) throws {
         guard segment.isFinal else { return }
-        try write("INSERT INTO segments(session,id,start,data) VALUES(?,?,?,?) ON CONFLICT(session,id) DO UPDATE SET data=excluded.data,start=excluded.start",[segment.sessionID.uuidString,segment.id,String(segment.start),try encode(segment)])
+        try SQLite.write(in:db,"INSERT INTO segments(session,id,start,data) VALUES(?,?,?,?) ON CONFLICT(session,id) DO UPDATE SET data=excluded.data,start=excluded.start",[segment.sessionID.uuidString,segment.id,String(segment.start),try encode(segment)])
     }
     func appendSpeakerTurns(_ turns:[SpeakerTurn],source:AudioSource,session:UUID) throws {
         guard !turns.isEmpty else { return }
         let sessionID=session.uuidString
-        try withImmediateTransaction {
+        try SQLite.transaction(in:db) {
             for turn in turns.sorted(by:{$0.start==$1.start ? $0.speaker<$1.speaker : $0.start<$1.start}) {
                 // The worker returns turns clipped to a ten-second window.
                 guard turn.start.isFinite,turn.end.isFinite,turn.end>turn.start,turn.end-turn.start<=10.001 else { continue }
-                try write("""
+                try SQLite.write(in:db,"""
                     INSERT OR IGNORE INTO session_speakers(session,id,number)
                     SELECT ?,?,COALESCE(MAX(number),0)+1 FROM session_speakers WHERE session=?
                     """,[sessionID,turn.speaker,sessionID])
-                try write("INSERT OR IGNORE INTO speaker_turns(session,speaker,source,start,end) VALUES(?,?,?,?,?)",
+                try SQLite.write(in:db,"INSERT OR IGNORE INTO speaker_turns(session,speaker,source,start,end) VALUES(?,?,?,?,?)",
                           [sessionID,turn.speaker,source.rawValue,String(turn.start),String(turn.end)])
             }
         }
@@ -172,7 +146,7 @@ public actor SessionStore {
         for segment in segments where segment.sessionID==session && segment.isFinal && segment.end>segment.start {
             // Query a short indexed interval for each row. A search page may
             // contain fragments from arbitrarily far apart in a long session.
-            let row=try statement("""
+            let row=try SQLite.statement(in:db,"""
                 SELECT s.id,s.number,s.name,SUM(MIN(t.end,CAST(? AS REAL))-MAX(t.start,CAST(? AS REAL))) AS overlap
                 FROM speaker_turns t JOIN session_speakers s ON s.session=t.session AND s.id=t.speaker
                 WHERE t.session=? AND t.source=? AND t.start>=? AND t.start<? AND t.end>?
@@ -182,37 +156,37 @@ public actor SessionStore {
             defer { sqlite3_finalize(row) }
             let status=sqlite3_step(row)
             if status==SQLITE_DONE { continue }
-            guard status==SQLITE_ROW,let id=sqlite3_column_text(row,0) else { throw failure() }
+            guard status==SQLITE_ROW,let id=sqlite3_column_text(row,0) else { throw SQLite.failure(in:db) }
             let best=sqlite3_column_double(row,3)
             let duration=segment.end-segment.start
             guard best>=duration*0.5 else { continue }
             let speaker=SessionSpeaker(id:String(cString:id),number:Int(sqlite3_column_int(row,1)),name:sqlite3_column_text(row,2).map{String(cString:$0)})
             let next=sqlite3_step(row)
-            guard next==SQLITE_ROW || next==SQLITE_DONE else { throw failure() }
+            guard next==SQLITE_ROW || next==SQLITE_DONE else { throw SQLite.failure(in:db) }
             if next==SQLITE_DONE || sqlite3_column_double(row,3)<duration*0.25 { result[segment.id]=speaker }
         }
         return result
     }
     public func renameSpeaker(session:UUID,id:String,name:String) throws {
         let trimmed=String(name.trimmingCharacters(in:.whitespacesAndNewlines).prefix(100))
-        try write("UPDATE session_speakers SET name=NULLIF(?,'') WHERE session=? AND id=?",[trimmed,session.uuidString,id])
+        try SQLite.write(in:db,"UPDATE session_speakers SET name=NULLIF(?,'') WHERE session=? AND id=?",[trimmed,session.uuidString,id])
         guard sqlite3_changes(db)>0 else { throw LAIError.message("Este hablante ya no está en la sesión.") }
     }
     public func transcriptRevision(session:UUID) throws -> Int64 {
-        let row=try statement("SELECT transcript_revision FROM session_review WHERE session=?",values:[session.uuidString])
+        let row=try SQLite.statement(in:db,"SELECT transcript_revision FROM session_review WHERE session=?",values:[session.uuidString])
         defer { sqlite3_finalize(row) }
         return sqlite3_step(row)==SQLITE_ROW ? sqlite3_column_int64(row,0):0
     }
     public func audioBookmark(session:UUID) throws -> Data? {
-        let row=try statement("SELECT audio_bookmark FROM session_review WHERE session=?",values:[session.uuidString])
+        let row=try SQLite.statement(in:db,"SELECT audio_bookmark FROM session_review WHERE session=?",values:[session.uuidString])
         defer { sqlite3_finalize(row) }
         guard sqlite3_step(row)==SQLITE_ROW,let value=sqlite3_column_text(row,0) else { return nil }
         return Data(base64Encoded:String(cString:value))
     }
     public func saveAudioBookmark(_ bookmark:Data,session:UUID) throws {
-        try withImmediateTransaction {
-            try write("DELETE FROM vocal_analysis WHERE session=?",[session.uuidString])
-            try write("INSERT INTO session_review(session,audio_bookmark) VALUES(?,?) ON CONFLICT(session) DO UPDATE SET audio_bookmark=excluded.audio_bookmark",[session.uuidString,bookmark.base64EncodedString()])
+        try SQLite.transaction(in:db) {
+            try SQLite.write(in:db,"DELETE FROM vocal_analysis WHERE session=?",[session.uuidString])
+            try SQLite.write(in:db,"INSERT INTO session_review(session,audio_bookmark) VALUES(?,?) ON CONFLICT(session) DO UPDATE SET audio_bookmark=excluded.audio_bookmark",[session.uuidString,bookmark.base64EncodedString()])
         }
     }
 
@@ -221,11 +195,11 @@ public actor SessionStore {
                                accepting review:TranscriptReviewSuggestion? = nil) throws -> TranscriptSegment {
         let corrected=text.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !corrected.isEmpty else { throw LAIError.message("Escribe el texto del fragmento antes de guardar.") }
-        return try withImmediateTransaction {
+        return try SQLite.transaction(in:db) {
             guard let record=try self.session(id:session),!["recording","paused","importing"].contains(record.status) else {
                 throw LAIError.message("Termina la sesión antes de corregir la transcripción.")
             }
-            let row=try statement("SELECT data FROM segments WHERE session=? AND id=?",values:[session.uuidString,id])
+            let row=try SQLite.statement(in:db,"SELECT data FROM segments WHERE session=? AND id=?",values:[session.uuidString,id])
             defer { sqlite3_finalize(row) }
             guard sqlite3_step(row)==SQLITE_ROW else { throw LAIError.message("El fragmento ya no está disponible.") }
             var segment=try decode(TranscriptSegment.self,row)
@@ -233,21 +207,21 @@ public actor SessionStore {
                 throw LAIError.message("La transcripción cambió. Revisa de nuevo antes de aceptar.")
             }
             if let review {
-                let check=try statement("SELECT data FROM transcript_review_suggestions WHERE id=? AND session=?",values:[review.id,session.uuidString])
+                let check=try SQLite.statement(in:db,"SELECT data FROM transcript_review_suggestions WHERE id=? AND session=?",values:[review.id,session.uuidString])
                 defer { sqlite3_finalize(check) }
                 guard sqlite3_step(check)==SQLITE_ROW,
                       try decode(TranscriptReviewSuggestion.self,check).state == .pending else {
                     throw LAIError.message("La sugerencia ya no está pendiente.")
                 }
-                try write("UPDATE transcript_review_suggestions SET data=? WHERE id=? AND session=?",
+                try SQLite.write(in:db,"UPDATE transcript_review_suggestions SET data=? WHERE id=? AND session=?",
                           [try encode(review),review.id,session.uuidString])
             }
             if segment.text != corrected {
                 let original=segment.originalText ?? segment.text
                 segment.originalText=corrected==original ? nil:original
                 segment.text=corrected
-                try write("UPDATE segments SET data=? WHERE session=? AND id=?",[try encode(segment),session.uuidString,id])
-                try write("INSERT INTO session_review(session,transcript_revision) VALUES(?,1) ON CONFLICT(session) DO UPDATE SET transcript_revision=transcript_revision+1",[session.uuidString])
+                try SQLite.write(in:db,"UPDATE segments SET data=? WHERE session=? AND id=?",[try encode(segment),session.uuidString,id])
+                try SQLite.write(in:db,"INSERT INTO session_review(session,transcript_revision) VALUES(?,1) ON CONFLICT(session) DO UPDATE SET transcript_revision=transcript_revision+1",[session.uuidString])
             }
             return segment
         }
@@ -257,7 +231,7 @@ public actor SessionStore {
         for ascending in [false,true] {
             let comparison=ascending ? ">" : "<"
             let order=ascending ? "ASC" : "DESC"
-            let query=try statement("SELECT data FROM segments WHERE session=? AND seq \(comparison) ? AND json_extract(data,'$.source')=? ORDER BY seq \(order) LIMIT 2",
+            let query=try SQLite.statement(in:db,"SELECT data FROM segments WHERE session=? AND seq \(comparison) ? AND json_extract(data,'$.source')=? ORDER BY seq \(order) LIMIT 2",
                                    values:[session.uuidString,String(sequence),source.rawValue])
             defer { sqlite3_finalize(query) }
             var values:[TranscriptSegment]=[]
@@ -267,12 +241,12 @@ public actor SessionStore {
         return result
     }
     public func reviewWasCompleted(session:UUID,batch:String) throws -> Bool {
-        let query=try statement("SELECT 1 FROM transcript_review_completed WHERE session=? AND batch=?",values:[session.uuidString,batch])
+        let query=try SQLite.statement(in:db,"SELECT 1 FROM transcript_review_completed WHERE session=? AND batch=?",values:[session.uuidString,batch])
         defer { sqlite3_finalize(query) }
         return sqlite3_step(query)==SQLITE_ROW
     }
     public func reviewSuggestions(session:UUID,limit:Int=50,offset:Int=0) throws -> [TranscriptReviewSuggestion] {
-        let query=try statement("SELECT data FROM transcript_review_suggestions WHERE session=? ORDER BY json_extract(data,'$.start'),id LIMIT ? OFFSET ?",
+        let query=try SQLite.statement(in:db,"SELECT data FROM transcript_review_suggestions WHERE session=? ORDER BY json_extract(data,'$.start'),id LIMIT ? OFFSET ?",
                                values:[session.uuidString,String(max(1,min(limit,100))),String(max(0,offset))])
         defer { sqlite3_finalize(query) }
         var values:[TranscriptReviewSuggestion]=[]
@@ -281,7 +255,7 @@ public actor SessionStore {
     }
     public func saveReviewBatch(_ suggestions:[TranscriptReviewSuggestion],session:UUID,batch:String,
                                segment:TranscriptSegment,expectedRevision:Int64,expectedContext:SessionContext? = nil) throws {
-        try withImmediateTransaction {
+        try SQLite.transaction(in:db) {
             guard let record=try self.session(id:session),!["recording","paused","importing"].contains(record.status),
                   try transcriptRevision(session:session)==expectedRevision, record.context==expectedContext,
                   let current=try segmentByID(session:session,id:segment.id),current.text==segment.text else {
@@ -290,30 +264,30 @@ public actor SessionStore {
             for suggestion in suggestions {
                 guard suggestion.sessionID==session,suggestion.segmentID==segment.id,suggestion.sourceText==segment.text,
                       suggestion.batch==batch,suggestion.state == .pending else { throw LAIError.message("Sugerencia no válida.") }
-                try write("INSERT OR IGNORE INTO transcript_review_suggestions(id,session,batch,data) VALUES(?,?,?,?)",
+                try SQLite.write(in:db,"INSERT OR IGNORE INTO transcript_review_suggestions(id,session,batch,data) VALUES(?,?,?,?)",
                           [suggestion.id,session.uuidString,batch,try encode(suggestion)])
             }
-            try write("INSERT OR IGNORE INTO transcript_review_completed(session,batch) VALUES(?,?)",[session.uuidString,batch])
+            try SQLite.write(in:db,"INSERT OR IGNORE INTO transcript_review_completed(session,batch) VALUES(?,?)",[session.uuidString,batch])
         }
     }
     public func rejectReview(id:String,session:UUID) throws {
-        let query=try statement("SELECT data FROM transcript_review_suggestions WHERE id=? AND session=?",values:[id,session.uuidString])
+        let query=try SQLite.statement(in:db,"SELECT data FROM transcript_review_suggestions WHERE id=? AND session=?",values:[id,session.uuidString])
         defer { sqlite3_finalize(query) }
         guard sqlite3_step(query)==SQLITE_ROW else { return }
         var review=try decode(TranscriptReviewSuggestion.self,query)
         guard review.state == .pending else { return }
         review.state = .rejected
-        try write("UPDATE transcript_review_suggestions SET data=? WHERE id=? AND session=?",[try encode(review),id,session.uuidString])
+        try SQLite.write(in:db,"UPDATE transcript_review_suggestions SET data=? WHERE id=? AND session=?",[try encode(review),id,session.uuidString])
     }
     public func acceptReview(id:String,session:UUID) throws -> TranscriptSegment {
-        let query=try statement("SELECT data FROM transcript_review_suggestions WHERE id=? AND session=?",values:[id,session.uuidString])
+        let query=try SQLite.statement(in:db,"SELECT data FROM transcript_review_suggestions WHERE id=? AND session=?",values:[id,session.uuidString])
         defer { sqlite3_finalize(query) }
         guard sqlite3_step(query)==SQLITE_ROW else { throw LAIError.message("La sugerencia ya no está disponible.") }
         var review=try decode(TranscriptReviewSuggestion.self,query)
         guard review.state == .pending,review.original != review.replacement else {
             throw LAIError.message("Esta propuesta requiere revisar el audio y corregir manualmente.")
         }
-        let siblings=try statement("SELECT data FROM transcript_review_suggestions WHERE session=? AND batch=? AND json_extract(data,'$.state')='accepted'",
+        let siblings=try SQLite.statement(in:db,"SELECT data FROM transcript_review_suggestions WHERE session=? AND batch=? AND json_extract(data,'$.state')='accepted'",
                                   values:[session.uuidString,review.batch])
         defer { sqlite3_finalize(siblings) }
         var previous:[TranscriptReviewSuggestion]=[]
@@ -324,7 +298,7 @@ public actor SessionStore {
         return try correctSegment(session:session,id:review.segmentID,text:corrected,expectedText:expected,accepting:review)
     }
     private func segmentByID(session:UUID,id:String) throws -> TranscriptSegment? {
-        let query=try statement("SELECT data FROM segments WHERE session=? AND id=?",values:[session.uuidString,id])
+        let query=try SQLite.statement(in:db,"SELECT data FROM segments WHERE session=? AND id=?",values:[session.uuidString,id])
         defer { sqlite3_finalize(query) }
         return sqlite3_step(query)==SQLITE_ROW ? try decode(TranscriptSegment.self,query):nil
     }
@@ -333,21 +307,21 @@ public actor SessionStore {
         return (snapshot.transcriptRevision ?? 0) != (try transcriptRevision(session:session))
     }
     public func session(id:UUID) throws -> Session? {
-        let s=try statement("SELECT data FROM sessions WHERE id=?",values:[id.uuidString]); defer { sqlite3_finalize(s) }
+        let s=try SQLite.statement(in:db,"SELECT data FROM sessions WHERE id=?",values:[id.uuidString]); defer { sqlite3_finalize(s) }
         return sqlite3_step(s)==SQLITE_ROW ? try decode(Session.self,s):nil
     }
     public func sessions(search: String = "",limit:Int=50,offset:Int=0) throws -> [Session] {
-        let s=try statement("SELECT data FROM sessions WHERE (?='' OR lai_contains(json_extract(data,'$.title'),?)) ORDER BY created DESC,id LIMIT ? OFFSET ?",values:[search,search,String(max(1,min(200,limit))),String(max(0,offset))]); defer { sqlite3_finalize(s) }
+        let s=try SQLite.statement(in:db,"SELECT data FROM sessions WHERE (?='' OR lai_contains(json_extract(data,'$.title'),?)) ORDER BY created DESC,id LIMIT ? OFFSET ?",values:[search,search,String(max(1,min(200,limit))),String(max(0,offset))]); defer { sqlite3_finalize(s) }
         var result:[Session]=[]
         while sqlite3_step(s)==SQLITE_ROW { result.append(try decode(Session.self,s)) }; return result
     }
     public func recoverInterrupted() throws {
-        let s=try statement("SELECT data FROM sessions WHERE json_extract(data,'$.status') IN ('recording','paused','importing')"); defer { sqlite3_finalize(s) }
+        let s=try SQLite.statement(in:db,"SELECT data FROM sessions WHERE json_extract(data,'$.status') IN ('recording','paused','importing')"); defer { sqlite3_finalize(s) }
         while sqlite3_step(s)==SQLITE_ROW { var session=try decode(Session.self,s); session.status="interrupted"; try save(session) }
     }
     public func segments(session: UUID, after: Int64 = 0, limit: Int = 200, search: String = "", newest: Bool = false, before: Int64 = Int64.max) throws -> [(Int64,TranscriptSegment)] {
         let order=newest ? "DESC" : "ASC"
-        let s=try statement("SELECT seq,data FROM segments WHERE session=? AND seq>? AND seq<? AND (?='' OR lai_contains(json_extract(data,'$.text'),?)) ORDER BY seq \(order) LIMIT ?",values:[session.uuidString,String(after),String(before),search,search,String(limit)])
+        let s=try SQLite.statement(in:db,"SELECT seq,data FROM segments WHERE session=? AND seq>? AND seq<? AND (?='' OR lai_contains(json_extract(data,'$.text'),?)) ORDER BY seq \(order) LIMIT ?",values:[session.uuidString,String(after),String(before),search,search,String(limit)])
         defer { sqlite3_finalize(s) }; var result:[(Int64,TranscriptSegment)]=[]
         while sqlite3_step(s)==SQLITE_ROW { result.append((sqlite3_column_int64(s,0),try decode(TranscriptSegment.self,s,1))) }; return newest ? result.reversed() : result
     }
@@ -358,27 +332,27 @@ public actor SessionStore {
         let speakers: String
     }
     func sentimentStamp(session: UUID) throws -> SentimentStamp {
-        let row=try statement("""
+        let row=try SQLite.statement(in:db,"""
             SELECT count(*), COALESCE(max(seq), 0),
                 (SELECT json_group_array(json_array(id,number,name))
                  FROM (SELECT id,number,name FROM session_speakers WHERE session=? ORDER BY id))
             FROM segments WHERE session=?
             """, values:[session.uuidString,session.uuidString])
         defer { sqlite3_finalize(row) }
-        guard sqlite3_step(row)==SQLITE_ROW, let names=sqlite3_column_text(row,2) else { throw failure() }
+        guard sqlite3_step(row)==SQLITE_ROW, let names=sqlite3_column_text(row,2) else { throw SQLite.failure(in:db) }
         let speakers=SHA256.hash(data:Data(String(cString:names).utf8)).description
         return SentimentStamp(rows:Int(sqlite3_column_int64(row,0)),lastRow:sqlite3_column_int64(row,1),
                               revision:try transcriptRevision(session:session),speakers:speakers)
     }
     public func sentimentNeedsRefresh(session: UUID) throws -> Bool {
-        let row=try statement("SELECT version,stamp FROM transcript_sentiment WHERE session=?",values:[session.uuidString])
+        let row=try SQLite.statement(in:db,"SELECT version,stamp FROM transcript_sentiment WHERE session=?",values:[session.uuidString])
         defer { sqlite3_finalize(row) }
         guard sqlite3_step(row)==SQLITE_ROW else { return false }
         if Int(sqlite3_column_int(row,0)) != TranscriptSentiment.version { return true }
         return try decode(SentimentStamp.self,row,1) != sentimentStamp(session:session)
     }
     public func cachedSentiment(session: UUID) throws -> TranscriptSentiment? {
-        let row=try statement("SELECT stamp,data FROM transcript_sentiment WHERE session=? AND version=?",
+        let row=try SQLite.statement(in:db,"SELECT stamp,data FROM transcript_sentiment WHERE session=? AND version=?",
                               values:[session.uuidString,String(TranscriptSentiment.version)])
         defer { sqlite3_finalize(row) }
         guard sqlite3_step(row)==SQLITE_ROW else { return nil }
@@ -391,7 +365,7 @@ public actor SessionStore {
               try sentimentStamp(session:session)==stamp else {
             throw LAIError.message("La transcripción cambió. Vuelve a analizarla.")
         }
-        try write("""
+        try SQLite.write(in:db,"""
             INSERT INTO transcript_sentiment(session,version,stamp,data) VALUES(?,?,?,?)
             ON CONFLICT(session) DO UPDATE SET version=excluded.version,stamp=excluded.stamp,data=excluded.data
             """, [session.uuidString,String(TranscriptSentiment.version),try encode(stamp),try encode(result)])
@@ -402,7 +376,7 @@ public actor SessionStore {
         let revision=try transcriptRevision(session:session)
         result.summaryNeedsRefresh=snapshot.map { ($0.transcriptRevision ?? 0) != revision } ?? false
         let cursor=result.summaryNeedsRefresh ? 0:(snapshot?.throughRow ?? 0)
-        let s=try statement("SELECT MAX(CAST(json_extract(data,'$.end') AS REAL)),MAX(CASE WHEN seq<=? THEN CAST(json_extract(data,'$.end') AS REAL) ELSE 0 END),SUM(CASE WHEN seq>? AND json_extract(data,'$.duplicateOf') IS NULL THEN 1 ELSE 0 END),EXISTS(SELECT 1 FROM summary_final_jobs WHERE session=?) FROM segments WHERE session=?",values:[String(cursor),String(cursor),session.uuidString,session.uuidString])
+        let s=try SQLite.statement(in:db,"SELECT MAX(CAST(json_extract(data,'$.end') AS REAL)),MAX(CASE WHEN seq<=? THEN CAST(json_extract(data,'$.end') AS REAL) ELSE 0 END),SUM(CASE WHEN seq>? AND json_extract(data,'$.duplicateOf') IS NULL THEN 1 ELSE 0 END),EXISTS(SELECT 1 FROM summary_final_jobs WHERE session=?) FROM segments WHERE session=?",values:[String(cursor),String(cursor),session.uuidString,session.uuidString])
         defer { sqlite3_finalize(s) }
         if sqlite3_step(s)==SQLITE_ROW {
             result.transcribedThrough=sqlite3_column_double(s,0)
@@ -415,27 +389,27 @@ public actor SessionStore {
     }
     /// Facts and the cursor commit together. A failed generation never advances either.
     public func save(_ snapshot: SummarySnapshot,additionalFindings:[Finding]=[],replaceRegister:Bool=false) throws {
-        try withImmediateTransaction {
+        try SQLite.transaction(in:db) {
             guard (snapshot.transcriptRevision ?? 0)==(try transcriptRevision(session:snapshot.sessionID)) else {
                 throw LAIError.message("La transcripción cambió. Actualiza el resumen.")
             }
             if replaceRegister {
                 let template=(snapshot.summaryTemplate ?? .meeting).rawValue
-                try write("DELETE FROM findings WHERE session=? AND template=?",[snapshot.sessionID.uuidString,template])
+                try SQLite.write(in:db,"DELETE FROM findings WHERE session=? AND template=?",[snapshot.sessionID.uuidString,template])
                 // Keep historical snapshots, but do not re-import obsolete
                 // findings after an explicit rebuild or processing upgrade.
-                try write("INSERT OR IGNORE INTO finding_import(snapshot) SELECT seq FROM summaries WHERE session=? AND COALESCE(json_extract(data,'$.summaryTemplate'),'meeting')=?",[snapshot.sessionID.uuidString,template])
+                try SQLite.write(in:db,"INSERT OR IGNORE INTO finding_import(snapshot) SELECT seq FROM summaries WHERE session=? AND COALESCE(json_extract(data,'$.summaryTemplate'),'meeting')=?",[snapshot.sessionID.uuidString,template])
             }
-            try write("INSERT INTO summaries(session,data) VALUES(?,?)",[snapshot.sessionID.uuidString,try encode(snapshot)])
+            try SQLite.write(in:db,"INSERT INTO summaries(session,data) VALUES(?,?)",[snapshot.sessionID.uuidString,try encode(snapshot)])
             let seq=sqlite3_last_insert_rowid(db)
             try importFindings(snapshot.findings+additionalFindings,session:snapshot.sessionID,template:snapshot.summaryTemplate ?? .meeting,revision:seq)
-            try write("INSERT INTO finding_import(snapshot) VALUES(?)",[String(seq)])
+            try SQLite.write(in:db,"INSERT INTO finding_import(snapshot) VALUES(?)",[String(seq)])
             if snapshot.isFinal { try completeFinalSummary(session:snapshot.sessionID) }
         }
     }
     private func importFindings(_ values:[Finding],session:UUID,template:SummaryTemplate,revision:Int64) throws {
         for value in values where value.kind != .topic && value.kind != .overview {
-            let anchor=try statement("SELECT data,key FROM findings WHERE session=? AND template=? AND kind=? AND anchor=?",values:[session.uuidString,template.rawValue,value.kind.rawValue,value.segmentID])
+            let anchor=try SQLite.statement(in:db,"SELECT data,key FROM findings WHERE session=? AND template=? AND kind=? AND anchor=?",values:[session.uuidString,template.rawValue,value.kind.rawValue,value.segmentID])
             defer { sqlite3_finalize(anchor) }
             var existingKey:String?
             while sqlite3_step(anchor)==SQLITE_ROW {
@@ -445,23 +419,23 @@ public actor SessionStore {
             let fingerprint=value.kind.rawValue+"|"+value.segmentID+"|"+SummaryGrounding.words(value.text).sorted().joined(separator:" ")+"|"+(value.owner ?? "")+"|"+(value.due ?? "")
             let key=existingKey ?? SHA256.hash(data:Data(fingerprint.utf8)).map{String(format:"%02x",$0)}.joined()
             // An old snapshot imported later must not overwrite a newer phrasing.
-            try write("INSERT INTO findings(session,template,key,kind,anchor,start,data,revision) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(session,template,key) DO UPDATE SET data=excluded.data,revision=excluded.revision WHERE excluded.revision>findings.revision",[session.uuidString,template.rawValue,key,value.kind.rawValue,value.segmentID,String(value.start),try encode(value),String(revision)])
+            try SQLite.write(in:db,"INSERT INTO findings(session,template,key,kind,anchor,start,data,revision) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(session,template,key) DO UPDATE SET data=excluded.data,revision=excluded.revision WHERE excluded.revision>findings.revision",[session.uuidString,template.rawValue,key,value.kind.rawValue,value.segmentID,String(value.start),try encode(value),String(revision)])
         }
     }
     /// Small resumable migration of historical snapshots, including facts evicted by older apps.
     public func indexNextFindingBatch(session:UUID?=nil,limit:Int=12) throws -> Bool {
         let query="SELECT s.seq,s.data FROM summaries s LEFT JOIN finding_import i ON i.snapshot=s.seq WHERE i.snapshot IS NULL"+(session == nil ? "":" AND s.session=?")+" ORDER BY s.seq LIMIT ?"
         let values=(session.map{[$0.uuidString]} ?? [])+[String(max(1,min(20,limit)))]
-        let s=try statement(query,values:values)
+        let s=try SQLite.statement(in:db,query,values:values)
         defer { sqlite3_finalize(s) }
         var rows:[(Int64,SummarySnapshot)]=[]
         while sqlite3_step(s)==SQLITE_ROW { rows.append((sqlite3_column_int64(s,0),try decode(SummarySnapshot.self,s,1))) }
         guard !rows.isEmpty else { return true }
-        try withImmediateTransaction {
+        try SQLite.transaction(in:db) {
             // Newer versions win if two snapshots describe the same fact.
             for (seq,snapshot) in rows.reversed() {
                 try importFindings(snapshot.findings,session:snapshot.sessionID,template:snapshot.summaryTemplate ?? .meeting,revision:seq)
-                try write("INSERT OR IGNORE INTO finding_import(snapshot) VALUES(?)",[String(seq)])
+                try SQLite.write(in:db,"INSERT OR IGNORE INTO finding_import(snapshot) VALUES(?)",[String(seq)])
             }
         }
         return false
@@ -469,7 +443,7 @@ public actor SessionStore {
     public func findings(session:UUID,template:SummaryTemplate,kind:FindingKind?=nil,kinds:[FindingKind]=[],limit:Int=120,offset:Int=0) throws -> [Finding] {
         let filter=kind.map{[$0]} ?? Array(Set(kinds))
         let clause=filter.isEmpty ? "":" AND kind IN ("+filter.map{_ in "?"}.joined(separator:",")+")"
-        let s=try statement("SELECT data FROM findings WHERE session=? AND template=?"+clause+" ORDER BY start,key LIMIT ? OFFSET ?",values:[session.uuidString,template.rawValue]+filter.map(\.rawValue)+[String(max(1,min(200,limit))),String(max(0,offset))])
+        let s=try SQLite.statement(in:db,"SELECT data FROM findings WHERE session=? AND template=?"+clause+" ORDER BY start,key LIMIT ? OFFSET ?",values:[session.uuidString,template.rawValue]+filter.map(\.rawValue)+[String(max(1,min(200,limit))),String(max(0,offset))])
         defer { sqlite3_finalize(s) }; var result:[Finding]=[]
         while sqlite3_step(s)==SQLITE_ROW { result.append(try decode(Finding.self,s)) }; return result
     }
@@ -484,7 +458,7 @@ public actor SessionStore {
             let filter=[session.uuidString,template.rawValue,kind.rawValue]
             // Both index walks stop at three rows. The union only sorts and
             // deduplicates those six candidates, never the complete register.
-            let rows=try statement("""
+            let rows=try SQLite.statement(in:db,"""
                 WITH earliest AS (
                     SELECT start,key,data FROM findings WHERE session=? AND template=? AND kind=?
                     ORDER BY start,key LIMIT 3
@@ -501,20 +475,20 @@ public actor SessionStore {
         return result
     }
     public func pendingContent(session:UUID,after:Int64) throws -> PendingSummaryContent {
-        let s=try statement("SELECT COUNT(*),COALESCE(SUM(length(CAST(json_extract(data,'$.text') AS BLOB))),0) FROM segments WHERE session=? AND seq>? AND json_extract(data,'$.duplicateOf') IS NULL",values:[session.uuidString,String(after)])
+        let s=try SQLite.statement(in:db,"SELECT COUNT(*),COALESCE(SUM(length(CAST(json_extract(data,'$.text') AS BLOB))),0) FROM segments WHERE session=? AND seq>? AND json_extract(data,'$.duplicateOf') IS NULL",values:[session.uuidString,String(after)])
         defer { sqlite3_finalize(s) }; guard sqlite3_step(s)==SQLITE_ROW else { return .init() }
         return .init(segments:Int(sqlite3_column_int64(s,0)),bytes:Int(sqlite3_column_int64(s,1)))
     }
     public func requestFinalSummary(session:UUID) throws {
-        try write("INSERT OR IGNORE INTO summary_final_jobs(session,created) VALUES(?,?)",[session.uuidString,String(Date().timeIntervalSince1970)])
+        try SQLite.write(in:db,"INSERT OR IGNORE INTO summary_final_jobs(session,created) VALUES(?,?)",[session.uuidString,String(Date().timeIntervalSince1970)])
     }
-    public func completeFinalSummary(session:UUID) throws { try write("DELETE FROM summary_final_jobs WHERE session=?",[session.uuidString]) }
+    public func completeFinalSummary(session:UUID) throws { try SQLite.write(in:db,"DELETE FROM summary_final_jobs WHERE session=?",[session.uuidString]) }
     public func pendingFinalSession() throws -> Session? { try pendingFinalSessions(limit:1).first }
     public func pendingFinalSessions(limit:Int=50) throws -> [Session] {
         try pendingFinalJobs(limit:limit).map(\.session)
     }
     public func pendingFinalSummaryWatermark() throws -> SummaryJobCursor? {
-        let row=try statement("SELECT created,session FROM summary_final_jobs ORDER BY created DESC,session DESC LIMIT 1")
+        let row=try SQLite.statement(in:db,"SELECT created,session FROM summary_final_jobs ORDER BY created DESC,session DESC LIMIT 1")
         defer { sqlite3_finalize(row) }
         guard sqlite3_step(row)==SQLITE_ROW else { return nil }
         guard let text=sqlite3_column_text(row,1),let id=UUID(uuidString:String(cString:text)) else {
@@ -535,7 +509,7 @@ public actor SessionStore {
         }
         let filter=clauses.isEmpty ? "":" WHERE "+clauses.joined(separator:" AND ")
         values.append(String(max(1,min(limit,50))))
-        let rows=try statement("SELECT s.data,j.created FROM summary_final_jobs j JOIN sessions s ON s.id=j.session"+filter+" ORDER BY j.created,j.session LIMIT ?",values:values)
+        let rows=try SQLite.statement(in:db,"SELECT s.data,j.created FROM summary_final_jobs j JOIN sessions s ON s.id=j.session"+filter+" ORDER BY j.created,j.session LIMIT ?",values:values)
         defer { sqlite3_finalize(rows) }
         var jobs:[SummaryFinalJob]=[]
         while sqlite3_step(rows)==SQLITE_ROW {
@@ -545,15 +519,15 @@ public actor SessionStore {
         return jobs
     }
     public func save(_ metrics:SummaryRunMetrics) throws {
-        try write("INSERT INTO summary_metrics(id,session,created,data) VALUES(?,?,?,?)",[metrics.id.uuidString,metrics.sessionID.uuidString,String(metrics.created.timeIntervalSince1970),try encode(metrics)])
-        try write("DELETE FROM summary_metrics WHERE id IN (SELECT id FROM summary_metrics ORDER BY created DESC LIMIT -1 OFFSET 2000)",[])
+        try SQLite.write(in:db,"INSERT INTO summary_metrics(id,session,created,data) VALUES(?,?,?,?)",[metrics.id.uuidString,metrics.sessionID.uuidString,String(metrics.created.timeIntervalSince1970),try encode(metrics)])
+        try SQLite.write(in:db,"DELETE FROM summary_metrics WHERE id IN (SELECT id FROM summary_metrics ORDER BY created DESC LIMIT -1 OFFSET 2000)",[])
     }
     public func summaryMetrics(session:UUID) throws -> [SummaryRunMetrics] {
-        let s=try statement("SELECT data FROM summary_metrics WHERE session=? ORDER BY created DESC LIMIT 200",values:[session.uuidString]); defer { sqlite3_finalize(s) }; var result:[SummaryRunMetrics]=[]
+        let s=try SQLite.statement(in:db,"SELECT data FROM summary_metrics WHERE session=? ORDER BY created DESC LIMIT 200",values:[session.uuidString]); defer { sqlite3_finalize(s) }; var result:[SummaryRunMetrics]=[]
         while sqlite3_step(s)==SQLITE_ROW { result.append(try decode(SummaryRunMetrics.self,s)) }; return result
     }
     public func overlappingSegment(session: UUID, source: AudioSource, from start: Double, to end: Double) throws -> TranscriptSegment? {
-        let row = try statement("""
+        let row = try SQLite.statement(in:db,"""
             SELECT data FROM segments
             WHERE session=? AND start < CAST(? AS REAL) AND json_extract(data,'$.source')=?
               AND CAST(json_extract(data,'$.end') AS REAL) > CAST(? AS REAL)
@@ -562,20 +536,20 @@ public actor SessionStore {
         defer { sqlite3_finalize(row) }
         let status = sqlite3_step(row)
         if status == SQLITE_DONE { return nil }
-        guard status == SQLITE_ROW else { throw failure() }
+        guard status == SQLITE_ROW else { throw SQLite.failure(in:db) }
         return try decode(TranscriptSegment.self, row)
     }
     public func segmentWindow(session:UUID,segmentID:String) throws -> [(Int64,TranscriptSegment)] {
-        let s=try statement("SELECT seq FROM segments WHERE session=? AND id=?",values:[session.uuidString,segmentID]); defer { sqlite3_finalize(s) }
+        let s=try SQLite.statement(in:db,"SELECT seq FROM segments WHERE session=? AND id=?",values:[session.uuidString,segmentID]); defer { sqlite3_finalize(s) }
         guard sqlite3_step(s)==SQLITE_ROW else { return [] }
         let anchor=sqlite3_column_int64(s,0)
         return try segments(session:session,limit:150,newest:true,before:anchor+1)+segments(session:session,after:anchor,limit:150)
     }
     func assistantContext(session: Session, keywords: [String], anchors: [String]) throws -> (segments: [TranscriptSegment], count: Int) {
         let id = session.id.uuidString
-        let countRow = try statement("SELECT count(*) FROM segments WHERE session=?", values: [id])
+        let countRow = try SQLite.statement(in:db,"SELECT count(*) FROM segments WHERE session=?", values: [id])
         defer { sqlite3_finalize(countRow) }
-        guard sqlite3_step(countRow) == SQLITE_ROW else { throw failure() }
+        guard sqlite3_step(countRow) == SQLITE_ROW else { throw SQLite.failure(in:db) }
         let count = Int(sqlite3_column_int64(countRow, 0))
         guard count > 0 else { return ([], 0) }
 
@@ -583,13 +557,13 @@ public actor SessionStore {
         var included: Set<String> = []
         let limit = 12
         func collect(_ sql: String, values: [String]) throws {
-            let row = try statement(sql, values: values)
+            let row = try SQLite.statement(in:db,sql, values: values)
             defer { sqlite3_finalize(row) }
             while result.count < limit {
                 try Task.checkCancellation()
                 let status = sqlite3_step(row)
                 if status == SQLITE_DONE { break }
-                guard status == SQLITE_ROW else { throw failure() }
+                guard status == SQLITE_ROW else { throw SQLite.failure(in:db) }
                 let segment = try decode(TranscriptSegment.self, row)
                 if segment.isFinal, segment.duplicateOf == nil, !segment.text.isEmpty, included.insert(segment.id).inserted {
                     result.append(segment)
@@ -623,25 +597,25 @@ public actor SessionStore {
         return (result, count)
     }
     public func latestSummary(session: UUID) throws -> SummarySnapshot? {
-        let s=try statement("SELECT data FROM summaries WHERE session=? ORDER BY seq DESC LIMIT 1",values:[session.uuidString]); defer { sqlite3_finalize(s) }
+        let s=try SQLite.statement(in:db,"SELECT data FROM summaries WHERE session=? ORDER BY seq DESC LIMIT 1",values:[session.uuidString]); defer { sqlite3_finalize(s) }
         return sqlite3_step(s)==SQLITE_ROW ? try decode(SummarySnapshot.self,s) : nil
     }
     /// Bounded migration work. New transcript rows are indexed by triggers immediately.
     public func indexNextSearchBatch(limit:Int=100) throws -> Bool {
-        let state=try statement("SELECT cursor,watermark FROM search_backfill WHERE id=1"); defer { sqlite3_finalize(state) }
+        let state=try SQLite.statement(in:db,"SELECT cursor,watermark FROM search_backfill WHERE id=1"); defer { sqlite3_finalize(state) }
         guard sqlite3_step(state)==SQLITE_ROW else { return true }
         let cursor=sqlite3_column_int64(state,0),watermark=sqlite3_column_int64(state,1)
         if cursor>=watermark { return true }
         let rows=try segmentsForIndex(after:cursor,through:watermark,limit:max(1,min(200,limit)))
-        return try withImmediateTransaction {
-            for (seq,text) in rows { try write("INSERT OR REPLACE INTO transcript_search(rowid,text) VALUES(?,?)",[String(seq),text]) }
+        return try SQLite.transaction(in:db) {
+            for (seq,text) in rows { try SQLite.write(in:db,"INSERT OR REPLACE INTO transcript_search(rowid,text) VALUES(?,?)",[String(seq),text]) }
             let end=rows.last?.0 ?? watermark
-            try write("UPDATE search_backfill SET cursor=? WHERE id=1",[String(end)])
+            try SQLite.write(in:db,"UPDATE search_backfill SET cursor=? WHERE id=1",[String(end)])
             return end>=watermark || rows.isEmpty
         }
     }
     private func segmentsForIndex(after:Int64,through:Int64,limit:Int) throws -> [(Int64,String)] {
-        let s=try statement("SELECT seq,json_extract(data,'$.text') FROM segments WHERE seq>? AND seq<=? ORDER BY seq LIMIT ?",values:[String(after),String(through),String(limit)])
+        let s=try SQLite.statement(in:db,"SELECT seq,json_extract(data,'$.text') FROM segments WHERE seq>? AND seq<=? ORDER BY seq LIMIT ?",values:[String(after),String(through),String(limit)])
         defer { sqlite3_finalize(s) }; var rows:[(Int64,String)]=[]
         while sqlite3_step(s)==SQLITE_ROW {
             if let text=sqlite3_column_text(s,1) { rows.append((sqlite3_column_int64(s,0),String(cString:text))) }
@@ -662,7 +636,7 @@ public actor SessionStore {
         },deadline)
         defer { sqlite3_progress_handler(db,0,nil,nil); deadline.deinitialize(count:1); deadline.deallocate() }
         let match=words.map{"\"\(String($0.prefix(64)))\"*"}.joined(separator:" AND ")
-        let s=try statement("""
+        let s=try SQLite.statement(in:db,"""
         SELECT g.seq,g.session,s.data,g.id,g.start,json_extract(g.data,'$.source'),snippet(transcript_search,0,'','',' … ',22)
         FROM transcript_search JOIN segments g ON g.seq=transcript_search.rowid JOIN sessions s ON s.id=g.session
         WHERE transcript_search MATCH ? ORDER BY transcript_search.rank LIMIT ?
@@ -677,26 +651,26 @@ public actor SessionStore {
             status=sqlite3_step(s)
         }
         if status==SQLITE_INTERRUPT { throw LAIError.message("La búsqueda es demasiado amplia. Añade otra palabra.") }
-        guard status==SQLITE_DONE else { throw failure() }
+        guard status==SQLITE_DONE else { throw SQLite.failure(in:db) }
         return result
     }
     public func save(_ bookmark:SessionBookmark) throws {
         var value=bookmark; value.note=String(value.note.prefix(2000)); value.time=max(0,value.time.isFinite ? value.time:0)
-        try write("INSERT INTO bookmarks(id,session,time,data) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,time=excluded.time",[value.id.uuidString,value.sessionID.uuidString,String(value.time),try encode(value)])
+        try SQLite.write(in:db,"INSERT INTO bookmarks(id,session,time,data) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,time=excluded.time",[value.id.uuidString,value.sessionID.uuidString,String(value.time),try encode(value)])
     }
     public func bookmarks(session:UUID,limit:Int=100,offset:Int=0) throws -> [SessionBookmark] {
-        let s=try statement("SELECT data FROM bookmarks WHERE session=? ORDER BY time,id LIMIT ? OFFSET ?",values:[session.uuidString,String(max(1,min(200,limit))),String(max(0,offset))])
+        let s=try SQLite.statement(in:db,"SELECT data FROM bookmarks WHERE session=? ORDER BY time,id LIMIT ? OFFSET ?",values:[session.uuidString,String(max(1,min(200,limit))),String(max(0,offset))])
         defer { sqlite3_finalize(s) }; var result:[SessionBookmark]=[]
         while sqlite3_step(s)==SQLITE_ROW { result.append(try decode(SessionBookmark.self,s)) }
         return result
     }
-    public func deleteBookmark(_ id:UUID) throws { try write("DELETE FROM bookmarks WHERE id=?",[id.uuidString]) }
+    public func deleteBookmark(_ id:UUID) throws { try SQLite.write(in:db,"DELETE FROM bookmarks WHERE id=?",[id.uuidString]) }
     public func bookmarkPage(containing bookmark:SessionBookmark) throws -> Int {
-        let s=try statement("SELECT COUNT(*) FROM bookmarks WHERE session=? AND (time,id)<(?,?)",values:[bookmark.sessionID.uuidString,String(bookmark.time),bookmark.id.uuidString]); defer { sqlite3_finalize(s) }
+        let s=try SQLite.statement(in:db,"SELECT COUNT(*) FROM bookmarks WHERE session=? AND (time,id)<(?,?)",values:[bookmark.sessionID.uuidString,String(bookmark.time),bookmark.id.uuidString]); defer { sqlite3_finalize(s) }
         return sqlite3_step(s)==SQLITE_ROW ? Int(sqlite3_column_int64(s,0))/100:0
     }
     public func segmentID(session:UUID,at time:Double) throws -> String? {
-        let s=try statement("SELECT id FROM segments WHERE session=? AND start<=? ORDER BY start DESC LIMIT 1",values:[session.uuidString,String(time)])
+        let s=try SQLite.statement(in:db,"SELECT id FROM segments WHERE session=? AND start<=? ORDER BY start DESC LIMIT 1",values:[session.uuidString,String(time)])
         defer { sqlite3_finalize(s) }
         if sqlite3_step(s)==SQLITE_ROW,let id=sqlite3_column_text(s,0) { return String(cString:id) }
         let first=try segments(session:session,limit:1)
@@ -705,35 +679,35 @@ public actor SessionStore {
     public func delete(session: UUID) throws {
         let folder=directory.appendingPathComponent(session.uuidString,isDirectory:true)
         if FileManager.default.fileExists(atPath:folder.path) { try FileManager.default.removeItem(at:folder) }
-        try write("DELETE FROM sessions WHERE id=?",[session.uuidString])
+        try SQLite.write(in:db,"DELETE FROM sessions WHERE id=?",[session.uuidString])
         // Keep free pages reusable while history remains. Reclaim them once the
         // last session is removed without rewriting any surviving transcripts.
-        let remaining=try statement("SELECT 1 FROM sessions LIMIT 1")
+        let remaining=try SQLite.statement(in:db,"SELECT 1 FROM sessions LIMIT 1")
         let status=sqlite3_step(remaining)
         sqlite3_finalize(remaining)
-        guard status==SQLITE_ROW || status==SQLITE_DONE else { throw failure() }
-        if status==SQLITE_DONE { try write("VACUUM",[]) }
-        guard sqlite3_wal_checkpoint_v2(db,nil,SQLITE_CHECKPOINT_TRUNCATE,nil,nil)==SQLITE_OK else { throw failure() }
+        guard status==SQLITE_ROW || status==SQLITE_DONE else { throw SQLite.failure(in:db) }
+        if status==SQLITE_DONE { try SQLite.write(in:db,"VACUUM",[]) }
+        guard sqlite3_wal_checkpoint_v2(db,nil,SQLITE_CHECKPOINT_TRUNCATE,nil,nil)==SQLITE_OK else { throw SQLite.failure(in:db) }
     }
 }
 
 
 extension SessionStore {
     public func lastTranscriptRow(session:UUID) throws -> Int64 {
-        let row=try statement("SELECT COALESCE(MAX(seq),0) FROM segments WHERE session=?",values:[session.uuidString])
+        let row=try SQLite.statement(in:db,"SELECT COALESCE(MAX(seq),0) FROM segments WHERE session=?",values:[session.uuidString])
         defer { sqlite3_finalize(row) }
-        guard sqlite3_step(row)==SQLITE_ROW else { throw failure() }
+        guard sqlite3_step(row)==SQLITE_ROW else { throw SQLite.failure(in:db) }
         return sqlite3_column_int64(row,0)
     }
     public func discourseState(session:UUID) throws -> DiscourseState? {
-        let row=try statement("SELECT data FROM discourse_state WHERE session=?",values:[session.uuidString])
+        let row=try SQLite.statement(in:db,"SELECT data FROM discourse_state WHERE session=?",values:[session.uuidString])
         defer { sqlite3_finalize(row) }
         return sqlite3_step(row)==SQLITE_ROW ? try decode(DiscourseState.self,row):nil
     }
     public func discourseFindings(session:UUID,kinds:[DiscourseKind]=[],limit:Int=120,offset:Int=0,newest:Bool=false,topic:String?=nil) throws -> [DiscourseFinding] {
         let filter=(kinds.isEmpty ? "" : " AND kind IN ("+Array(repeating:"?",count:kinds.count).joined(separator:",")+")") + (topic==nil ? "":" AND topic=?")
         let order=newest ? "DESC":"ASC"
-        let row=try statement("SELECT data FROM discourse_findings WHERE session=?"+filter+" ORDER BY start \(order),id LIMIT ? OFFSET ?",
+        let row=try SQLite.statement(in:db,"SELECT data FROM discourse_findings WHERE session=?"+filter+" ORDER BY start \(order),id LIMIT ? OFFSET ?",
                              values:[session.uuidString]+kinds.map(\.rawValue)+(topic.map{[$0]} ?? [])+[String(max(1,min(200,limit))),String(max(0,offset))])
         defer { sqlite3_finalize(row) }
         var result:[DiscourseFinding]=[]
@@ -741,7 +715,7 @@ extension SessionStore {
         return result
     }
     public func discourseTopics(session:UUID,limit:Int=100,offset:Int=0) throws -> [DiscourseTopic] {
-        let row=try statement("""
+        let row=try SQLite.statement(in:db,"""
             SELECT topic,MIN(json_extract(data,'$.topic')),MAX(json_extract(data,'$.parentTopic')),
                    MIN(start),MAX(start),COUNT(*) FROM discourse_findings
             WHERE session=? AND topic<>'' GROUP BY topic ORDER BY MIN(start) LIMIT ? OFFSET ?
@@ -757,13 +731,13 @@ extension SessionStore {
     }
     public func commitDiscourse(_ findings:[DiscourseFinding],session:Session,stamp:String,revision:Int64,
                                 through:Int64,final:Bool,rejected:Int) throws {
-        try withImmediateTransaction {
+        try SQLite.transaction(in:db) {
             guard let record=try self.session(id:session.id),record.context==session.context,
                   try transcriptRevision(session:session.id)==revision else {
                 throw LAIError.message("La transcripción o el contexto cambió. Actualiza el análisis.")
             }
             let previous=try discourseState(session:session.id)
-            if previous?.stamp != stamp { try write("DELETE FROM discourse_findings WHERE session=?",[session.id.uuidString]) }
+            if previous?.stamp != stamp { try SQLite.write(in:db,"DELETE FROM discourse_findings WHERE session=?",[session.id.uuidString]) }
             var state=previous?.stamp==stamp ? previous! : DiscourseState(stamp:stamp,through:0,final:false,rejected:0,updated:Date())
             for finding in findings {
                 guard !finding.evidence.isEmpty, finding.evidence.allSatisfy({ evidence in
@@ -771,7 +745,7 @@ extension SessionStore {
                     return segment.text.range(of:evidence.quote,options:.literal) != nil && segment.start==evidence.start && segment.end==evidence.end
                 }) else { throw LAIError.message("El análisis contiene una cita que ya no coincide.") }
                 let topic=finding.topic.folding(options:[.caseInsensitive,.diacriticInsensitive],locale:Locale(identifier:"es")).trimmingCharacters(in:.whitespacesAndNewlines)
-                try write("INSERT OR REPLACE INTO discourse_findings(session,id,kind,topic,start,data) VALUES(?,?,?,?,?,?)",
+                try SQLite.write(in:db,"INSERT OR REPLACE INTO discourse_findings(session,id,kind,topic,start,data) VALUES(?,?,?,?,?,?)",
                           [session.id.uuidString,finding.id,finding.kind.rawValue,topic,String(finding.start),try encode(finding)])
             }
             state.through=max(state.through,through)
@@ -779,11 +753,11 @@ extension SessionStore {
             state.final=final && !["recording","paused","importing"].contains(record.status) && state.through >= latest
             state.rejected+=rejected
             state.updated=Date()
-            try write("INSERT OR REPLACE INTO discourse_state(session,data) VALUES(?,?)",[session.id.uuidString,try encode(state)])
+            try SQLite.write(in:db,"INSERT OR REPLACE INTO discourse_state(session,data) VALUES(?,?)",[session.id.uuidString,try encode(state)])
         }
     }
     public func participation(session:UUID) throws -> [SpeakerParticipation] {
-        let row=try statement("""
+        let row=try SQLite.statement(in:db,"""
             SELECT t.source,s.id,s.name,s.number,t.start,t.end FROM speaker_turns t
             JOIN session_speakers s ON s.session=t.session AND s.id=t.speaker
             WHERE t.session=? ORDER BY t.source,s.id,t.start,t.end
@@ -826,11 +800,11 @@ extension SessionStore {
               result.end>result.start,result.level.isFinite,result.quietPercent.isFinite else {
             throw LAIError.message("El resultado vocal no tiene una sesión válida.")
         }
-        try write("INSERT OR REPLACE INTO live_vocal(session,id,start,data) VALUES(?,?,?,?)",
+        try SQLite.write(in:db,"INSERT OR REPLACE INTO live_vocal(session,id,start,data) VALUES(?,?,?,?)",
                   [result.sessionID.uuidString,result.id,String(result.start),try encode(result)])
     }
     public func liveVocalResults(session:UUID,limit:Int=120,offset:Int=0) throws -> [LiveVocalResult] {
-        let row=try statement("SELECT data FROM live_vocal WHERE session=? ORDER BY start DESC,id LIMIT ? OFFSET ?",
+        let row=try SQLite.statement(in:db,"SELECT data FROM live_vocal WHERE session=? ORDER BY start DESC,id LIMIT ? OFFSET ?",
                              values:[session.uuidString,String(max(1,min(200,limit))),String(max(0,offset))])
         defer { sqlite3_finalize(row) }
         var result:[LiveVocalResult]=[]
@@ -842,31 +816,31 @@ extension SessionStore {
 
 extension SessionStore {
     public func requestFinalDiscourse(session:UUID) throws {
-        try write("INSERT OR IGNORE INTO discourse_jobs(session,created) SELECT id,? FROM sessions WHERE id=?",
+        try SQLite.write(in:db,"INSERT OR IGNORE INTO discourse_jobs(session,created) SELECT id,? FROM sessions WHERE id=?",
                   [String(Date().timeIntervalSince1970),session.uuidString])
     }
     public func pendingDiscourseSession() throws -> UUID? {
-        let row=try statement("SELECT j.session FROM discourse_jobs j JOIN sessions s ON s.id=j.session WHERE json_extract(s.data,'$.status') NOT IN ('recording','paused','importing') ORDER BY j.created LIMIT 1")
+        let row=try SQLite.statement(in:db,"SELECT j.session FROM discourse_jobs j JOIN sessions s ON s.id=j.session WHERE json_extract(s.data,'$.status') NOT IN ('recording','paused','importing') ORDER BY j.created LIMIT 1")
         defer { sqlite3_finalize(row) }
         guard sqlite3_step(row)==SQLITE_ROW,let value=sqlite3_column_text(row,0) else { return nil }
         return UUID(uuidString:String(cString:value))
     }
     public func clearDiscourseJob(session:UUID) throws {
-        try write("DELETE FROM discourse_jobs WHERE session=?",[session.uuidString])
+        try SQLite.write(in:db,"DELETE FROM discourse_jobs WHERE session=?",[session.uuidString])
     }
 }
 
 
 extension SessionStore {
     public func discourseRelated(session:UUID,target:String) throws -> [DiscourseFinding] {
-        let row=try statement("SELECT data FROM discourse_findings WHERE session=? AND json_extract(data,'$.target')=? ORDER BY start LIMIT 40",values:[session.uuidString,target])
+        let row=try SQLite.statement(in:db,"SELECT data FROM discourse_findings WHERE session=? AND json_extract(data,'$.target')=? ORDER BY start LIMIT 40",values:[session.uuidString,target])
         defer { sqlite3_finalize(row) }
         var result:[DiscourseFinding]=[]
         while sqlite3_step(row)==SQLITE_ROW { result.append(try decode(DiscourseFinding.self,row)) }
         return result
     }
     public func discourseFinding(session:UUID,id:String) throws -> DiscourseFinding? {
-        let row=try statement("SELECT data FROM discourse_findings WHERE session=? AND id=?",values:[session.uuidString,id])
+        let row=try SQLite.statement(in:db,"SELECT data FROM discourse_findings WHERE session=? AND id=?",values:[session.uuidString,id])
         defer { sqlite3_finalize(row) }
         return sqlite3_step(row)==SQLITE_ROW ? try decode(DiscourseFinding.self,row):nil
     }
@@ -875,7 +849,7 @@ extension SessionStore {
 
 extension SessionStore {
     public func transcriptEvidence(session:UUID,source:AudioSource,start:Double,end:Double) throws -> TranscriptSegment? {
-        let row=try statement("SELECT data FROM segments WHERE session=? AND json_extract(data,'$.source')=? AND start<? AND CAST(json_extract(data,'$.end') AS REAL)>? ORDER BY ABS(start-?) LIMIT 1",
+        let row=try SQLite.statement(in:db,"SELECT data FROM segments WHERE session=? AND json_extract(data,'$.source')=? AND start<? AND CAST(json_extract(data,'$.end') AS REAL)>? ORDER BY ABS(start-?) LIMIT 1",
                              values:[session.uuidString,source.rawValue,String(end),String(start),String(start)])
         defer { sqlite3_finalize(row) }
         return sqlite3_step(row)==SQLITE_ROW ? try decode(TranscriptSegment.self,row):nil
@@ -887,7 +861,7 @@ extension SessionStore {
     public func discourseContext(session:UUID,terms:[String]) throws -> [DiscourseFinding] {
         let terms=Array(terms.prefix(6))
         let score=terms.isEmpty ? "length(id)*0" : terms.map { _ in "CASE WHEN lai_contains(json_extract(data,'$.text'),?) THEN 1 ELSE 0 END" }.joined(separator:"+")
-        let row=try statement("SELECT data FROM discourse_findings WHERE session=? AND kind IN ('topic','proposal','question') ORDER BY ("+score+") DESC,start DESC LIMIT 12",
+        let row=try SQLite.statement(in:db,"SELECT data FROM discourse_findings WHERE session=? AND kind IN ('topic','proposal','question') ORDER BY ("+score+") DESC,start DESC LIMIT 12",
                              values:[session.uuidString]+terms)
         defer { sqlite3_finalize(row) }
         var result:[DiscourseFinding]=[]
@@ -909,11 +883,11 @@ extension SessionStore {
                   return segment.text.range(of: evidence.quote, options: .literal) != nil && !evidence.quote.isEmpty
                     && evidence.start == segment.start && evidence.end == segment.end
               }) else { throw LAIError.message("La transcripción cambió o la respuesta no tiene citas válidas.") }
-        try write("INSERT OR IGNORE INTO assistant_turns(id,session,data) VALUES(?,?,?)",
+        try SQLite.write(in:db,"INSERT OR IGNORE INTO assistant_turns(id,session,data) VALUES(?,?,?)",
                   [turn.id.uuidString, turn.sessionID.uuidString, try encode(turn)])
     }
     public func assistantTurns(session: UUID, limit: Int = 50, offset: Int = 0, newest: Bool = false) throws -> [AssistantTurn] {
-        let row = try statement("SELECT data FROM assistant_turns WHERE session=? ORDER BY seq "+(newest ? "DESC":"ASC")+" LIMIT ? OFFSET ?",
+        let row = try SQLite.statement(in:db,"SELECT data FROM assistant_turns WHERE session=? ORDER BY seq "+(newest ? "DESC":"ASC")+" LIMIT ? OFFSET ?",
             values: [session.uuidString, String(max(1,min(100,limit))), String(max(0,offset))])
         defer { sqlite3_finalize(row) }
         var result: [AssistantTurn] = []
@@ -921,13 +895,13 @@ extension SessionStore {
         return newest ? result.reversed() : result
     }
     public func assistantExportStamp(session: UUID) throws -> String {
-        let row = try statement("SELECT COUNT(*),COALESCE(MAX(seq),0) FROM assistant_turns WHERE session=?",values:[session.uuidString])
+        let row = try SQLite.statement(in:db,"SELECT COUNT(*),COALESCE(MAX(seq),0) FROM assistant_turns WHERE session=?",values:[session.uuidString])
         defer { sqlite3_finalize(row) }
-        guard sqlite3_step(row) == SQLITE_ROW else { throw failure() }
+        guard sqlite3_step(row) == SQLITE_ROW else { throw SQLite.failure(in:db) }
         return "\(sqlite3_column_int64(row,0))-\(sqlite3_column_int64(row,1))"
     }
     public func sentimentForExport(session: UUID) throws -> SavedSentiment? {
-        let row = try statement("SELECT version,stamp,data FROM transcript_sentiment WHERE session=?", values: [session.uuidString])
+        let row = try SQLite.statement(in:db,"SELECT version,stamp,data FROM transcript_sentiment WHERE session=?", values: [session.uuidString])
         defer { sqlite3_finalize(row) }
         guard sqlite3_step(row) == SQLITE_ROW else { return nil }
         return SavedSentiment(version:Int(sqlite3_column_int(row,0)),
@@ -935,14 +909,14 @@ extension SessionStore {
             report:try decode(TranscriptSentiment.self,row,2))
     }
     public func savedVocalAnalysis(session: UUID) throws -> [SavedVocalAnalysis] {
-        let row = try statement("SELECT data FROM vocal_analysis WHERE session=? ORDER BY source",values:[session.uuidString])
+        let row = try SQLite.statement(in:db,"SELECT data FROM vocal_analysis WHERE session=? ORDER BY source",values:[session.uuidString])
         defer { sqlite3_finalize(row) }
         var result: [SavedVocalAnalysis] = []
         while sqlite3_step(row) == SQLITE_ROW { result.append(try decode(SavedVocalAnalysis.self,row)) }
         return result
     }
     private func savedVocalAnalysis(session: UUID, source: AudioSource) throws -> SavedVocalAnalysis? {
-        let row=try statement("SELECT data FROM vocal_analysis WHERE session=? AND source=?",values:[session.uuidString,source.rawValue])
+        let row=try SQLite.statement(in:db,"SELECT data FROM vocal_analysis WHERE session=? AND source=?",values:[session.uuidString,source.rawValue])
         defer { sqlite3_finalize(row) }
         return sqlite3_step(row)==SQLITE_ROW ? try decode(SavedVocalAnalysis.self,row):nil
     }
@@ -967,18 +941,18 @@ extension SessionStore {
         }
         if let sounds { value.sounds=sounds; value.soundIdentifiers=soundIdentifiers }
         value.updated=Date()
-        try write("INSERT OR REPLACE INTO vocal_analysis(session,source,updated,data) VALUES(?,?,?,?)",
+        try SQLite.write(in:db,"INSERT OR REPLACE INTO vocal_analysis(session,source,updated,data) VALUES(?,?,?,?)",
             [session.uuidString,source.rawValue,String(value.updated.timeIntervalSince1970),try encode(value)])
     }
     public func analysisExportStamp(session: UUID) throws -> String {
-        let row=try statement("""
+        let row=try SQLite.statement(in:db,"""
             SELECT (SELECT version||':'||stamp||':'||data FROM transcript_sentiment WHERE session=?),
                    (SELECT COALESCE(MAX(rowid),0) FROM vocal_analysis WHERE session=?),
                    (SELECT COUNT(*) FROM live_vocal WHERE session=?),
                    (SELECT MAX(rowid) FROM live_vocal WHERE session=?)
             """,values:Array(repeating:session.uuidString,count:4))
         defer { sqlite3_finalize(row) }
-        guard sqlite3_step(row) == SQLITE_ROW else { throw failure() }
+        guard sqlite3_step(row) == SQLITE_ROW else { throw SQLite.failure(in:db) }
         let parts=(0..<4).map { sqlite3_column_text(row,Int32($0)).map{String(cString:$0)} ?? "" }
         let current=try sentimentStamp(session:session)
         return TranscriptReviewer.fingerprint(parts + [String(current.rows),String(current.lastRow),String(current.revision),current.speakers])
@@ -988,11 +962,11 @@ extension SessionStore {
 
 extension SessionStore {
     func cachedSummaryCompaction(session:UUID,key:String) throws -> [Finding]? {
-        let row=try statement("SELECT revision,data FROM summary_compactions WHERE session=? AND cache_key=?",values:[session.uuidString,key])
+        let row=try SQLite.statement(in:db,"SELECT revision,data FROM summary_compactions WHERE session=? AND cache_key=?",values:[session.uuidString,key])
         defer { sqlite3_finalize(row) }
         guard sqlite3_step(row)==SQLITE_ROW,sqlite3_column_int64(row,0)==(try transcriptRevision(session:session)) else { return nil }
         let values=try decode([Finding].self,row,1)
-        try write("UPDATE summary_compactions SET touched=? WHERE session=? AND cache_key=?",[String(Date().timeIntervalSince1970),session.uuidString,key])
+        try SQLite.write(in:db,"UPDATE summary_compactions SET touched=? WHERE session=? AND cache_key=?",[String(Date().timeIntervalSince1970),session.uuidString,key])
         return values
     }
     func saveSummaryCompaction(_ values:[Finding],session:UUID,key:String) throws {
@@ -1000,7 +974,7 @@ extension SessionStore {
         guard key.count==64,(1...2).contains(values.count),values.filter({$0.kind == .overview}).count==1 else { return }
         let data=try encode(values)
         guard data.utf8.count<=96*1024 else { return }
-        try withImmediateTransaction {
+        try SQLite.transaction(in:db) {
             guard try self.session(id:session) != nil else { return }
             for value in values {
                 guard (value.kind == .overview || value.kind == .topic),!value.evidence.isEmpty,
@@ -1010,17 +984,17 @@ extension SessionStore {
                       }) else { return }
             }
             let revision=try transcriptRevision(session:session)
-            try write("INSERT OR REPLACE INTO summary_compactions(session,cache_key,revision,touched,data) VALUES(?,?,?,?,?)",
+            try SQLite.write(in:db,"INSERT OR REPLACE INTO summary_compactions(session,cache_key,revision,touched,data) VALUES(?,?,?,?,?)",
                       [session.uuidString,key,String(revision),String(Date().timeIntervalSince1970),data])
-            try write("DELETE FROM summary_compactions WHERE session=? AND cache_key NOT IN (SELECT cache_key FROM summary_compactions WHERE session=? ORDER BY touched DESC,rowid DESC LIMIT 16)",[session.uuidString,session.uuidString])
+            try SQLite.write(in:db,"DELETE FROM summary_compactions WHERE session=? AND cache_key NOT IN (SELECT cache_key FROM summary_compactions WHERE session=? ORDER BY touched DESC,rowid DESC LIMIT 16)",[session.uuidString,session.uuidString])
         }
     }
     public func clearSummaryCompactions(session:UUID) throws {
-        try write("DELETE FROM summary_compactions WHERE session=?",[session.uuidString])
+        try SQLite.write(in:db,"DELETE FROM summary_compactions WHERE session=?",[session.uuidString])
     }
     func summaryCompactionCount(session:UUID) throws -> Int {
-        let row=try statement("SELECT count(*) FROM summary_compactions WHERE session=?",values:[session.uuidString])
-        defer { sqlite3_finalize(row) };guard sqlite3_step(row)==SQLITE_ROW else { throw failure() }
+        let row=try SQLite.statement(in:db,"SELECT count(*) FROM summary_compactions WHERE session=?",values:[session.uuidString])
+        defer { sqlite3_finalize(row) };guard sqlite3_step(row)==SQLITE_ROW else { throw SQLite.failure(in:db) }
         return Int(sqlite3_column_int64(row,0))
     }
 }
@@ -1035,9 +1009,9 @@ extension SessionStore {
         let cursor=stale ? 0:state?.through ?? 0
         // Counts use the (session, seq) index; source text is never decoded here.
         // "Reviewed" includes rows intentionally skipped as duplicates or partials.
-        let row=try statement("SELECT count(*),(SELECT count(*) FROM segments WHERE session=? AND seq<=?) FROM segments WHERE session=?",values:[session.uuidString,String(cursor),session.uuidString])
+        let row=try SQLite.statement(in:db,"SELECT count(*),(SELECT count(*) FROM segments WHERE session=? AND seq<=?) FROM segments WHERE session=?",values:[session.uuidString,String(cursor),session.uuidString])
         defer { sqlite3_finalize(row) }
-        guard sqlite3_step(row)==SQLITE_ROW else { throw failure() }
+        guard sqlite3_step(row)==SQLITE_ROW else { throw SQLite.failure(in:db) }
         return .init(state:state,processed:Int(sqlite3_column_int64(row,1)),total:Int(sqlite3_column_int64(row,0)),needsRefresh:stale)
     }
 }
