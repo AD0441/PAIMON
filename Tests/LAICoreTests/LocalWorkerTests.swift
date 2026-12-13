@@ -1,0 +1,79 @@
+import Foundation
+import Testing
+@testable import LAICore
+
+@Test(.timeLimit(.minutes(1)))
+func localWorkerPreservesBufferedLinesAndSplitUTF8() async throws {
+    let worker=LocalWorker()
+    try await worker.start(executable:"/bin/sh",arguments:["-c", """
+    IFS= read -r first
+    printf 'primera\\nsegunda\\n'
+    IFS= read -r second
+    IFS= read -r third
+    printf '\\303'
+    sleep 0.02
+    printf '\\241udio\\n'
+    IFS= read -r last
+    """])
+    do {
+        #expect(try await worker.request(Data("1".utf8),timeout:2)==Data("primera".utf8))
+        #expect(try await worker.request(Data("2".utf8),timeout:2)==Data("segunda".utf8))
+        #expect(try await worker.request(Data("3".utf8),timeout:2)==Data("áudio".utf8))
+        await worker.stop()
+    } catch { await worker.stop();throw error }
+}
+
+@Test(.timeLimit(.minutes(1)),arguments:[false,true])
+func localWorkerCancellationInterruptsReadingAndBackpressuredWriting(_ blockedWriter:Bool) async throws {
+    let worker=LocalWorker()
+    let command=blockedWriter ? "exec /bin/sleep 30":"IFS= read -r request; exec /bin/sleep 30"
+    try await worker.start(executable:"/bin/sh",arguments:["-c",command])
+    let payload=Data(repeating:0x20,count:blockedWriter ? 1_300_000:1)
+    let pending=Task { try await worker.request(payload,timeout:0.4) }
+    try await Task.sleep(for:.milliseconds(35))
+    pending.cancel()
+    await #expect(throws:CancellationError.self) { try await pending.value }
+    await worker.stop()
+}
+
+@Test(.timeLimit(.minutes(1)))
+func localWorkerReadsLargeResponsesAndRejectsOversizedLines() async throws {
+    let worker=LocalWorker()
+    try await worker.start(executable:"/bin/sh",arguments:["-c","IFS= read -r request; dd if=/dev/zero bs=262144 count=1 2>/dev/null; printf '\\n'; IFS= read -r last"])
+    do {
+        #expect(try await worker.request(Data(),timeout:5)==Data(repeating:0,count:262_144))
+        await worker.stop()
+        try await worker.start(executable:"/bin/sh",arguments:["-c","IFS= read -r request; dd if=/dev/zero bs=2000001 count=1 2>/dev/null; printf '\\n'; IFS= read -r last"])
+        await #expect(throws:LAIError.self) { try await worker.request(Data(),timeout:5) }
+        await worker.stop()
+    } catch { await worker.stop();throw error }
+}
+
+@Test(.timeLimit(.minutes(1)))
+func localWorkerTimeoutAllowsRestartAndStopBoundsAnUncooperativeChild() async throws {
+    let worker=LocalWorker()
+    try await worker.start(executable:"/bin/sleep",arguments:["30"])
+    await #expect(throws:LAIError.self) { try await worker.request(Data(),timeout:0.05) }
+    await worker.stop()
+    try await worker.start(executable:"/bin/sh",arguments:["-c","trap '' TERM; exec /bin/sleep 30"])
+    try await Task.sleep(for:.milliseconds(100))
+    let started=ContinuousClock.now
+    await worker.stop()
+    #expect(started.duration(to:ContinuousClock.now) < .seconds(2))
+    try await worker.start(executable:"/bin/cat",arguments:[])
+    do {
+        #expect(try await worker.request(Data("reinicio".utf8),timeout:2)==Data("reinicio".utf8))
+        await worker.stop()
+    } catch { await worker.stop();throw error }
+}
+
+@Test(arguments:[0.0,-1.0,Double.nan,Double.infinity,Double.greatestFiniteMagnitude])
+func localWorkerRejectsInvalidTimeoutsWithoutBreakingTheConnection(_ timeout:Double) async throws {
+    let worker=LocalWorker()
+    try await worker.start(executable:"/bin/cat",arguments:[])
+    await #expect(throws:LAIError.self) { try await worker.request(Data(),timeout:timeout) }
+    do {
+        #expect(try await worker.request(Data("vigente".utf8),timeout:2)==Data("vigente".utf8))
+        await worker.stop()
+    } catch { await worker.stop();throw error }
+}
