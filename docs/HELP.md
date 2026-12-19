@@ -42,3 +42,8 @@ Pendiente: macOS 26, todas las combinaciones de apariencia/tamaño/teclado/Voice
 PAIMON 0.17.0 (36) instalada y abierta en `/Applications/PAIMON.app`, con firma ad hoc estricta verificada. El ZIP actual contiene el mismo ejecutable y los dos recursos de ayuda exactos del código fuente. Los conteos existentes de sesiones y fragmentos se conservaron tras la actualización, sin leer su texto. `Versiones/` conserva únicamente actual 0.17.0 (36) y anterior 0.16.1 (35); el enlace `PAIMON.app` del proyecto apunta a Aplicaciones.
 
 SHA-256 del ZIP actual: `c8557d8afd36ccc35099f2ad18b1e49797cd9717d5c675a272148c8bb72ab3bd`.
+
+
+## Publicación
+
+[PAIMON 0.17.0](https://github.com/AD0441/PAIMON/releases/tag/v0.17.0) publicada como última versión. Los hashes SHA-256 calculados por GitHub coinciden con el ZIP verificado y su archivo de comprobación. README, ambas guías y la captura publicados en main coinciden con los archivos locales. No se afirma una descarga pública independiente. Se cerraron las dos revisiones sintéticas creadas para esta tarea y se retiraron sus directorios, preferencias y la copia temporal de subida; se conservaron código, pruebas, documentación, evidencia y dos respaldos del proyecto.

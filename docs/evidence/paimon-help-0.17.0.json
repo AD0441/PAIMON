@@ -67,5 +67,14 @@
       "0.17.0 (36)",
       "0.16.1 (35)"
     ]
+  },
+  "publication": {
+    "release": "https://github.com/AD0441/PAIMON/releases/tag/v0.17.0",
+    "latestVerified": true,
+    "githubAssetDigestsMatch": true,
+    "readmeAndBothGuidesMatchMain": true,
+    "screenshotBlobMatches": true,
+    "independentPublicDownloadVerified": false,
+    "ownReviewAndUploadStagingCleaned": true
   }
 }
