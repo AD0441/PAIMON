@@ -542,3 +542,8 @@ Foundation Models real conservó generación y citas con el nuevo esquema: 12 fu
 Las regresiones reproducen pérdida de intervalos al cambiar frecuencia, cancelación incorrecta del worker, recorrido completo del contexto, recuperación limitada a 50 trabajos y pérdida de audio ante SQLite bloqueado. Se comprueban rollback, inicialización, enlaces, identificadores dañados, lectores/writers y la carrera exacta entre snapshot y checkpoint. La mutación intencional del lector fue detectada, se restauró el archivo y pasó la batería. Una segunda revisión aprobó el alcance.
 
 No se leyeron transcripciones privadas. Release 0.16.1 (35) compilada e instalada, firma estricta y ZIP verificados. La instancia sintética completó transcripción y síntesis con cinco elementos y citas originales. Los conteos del historial existente se conservaron sin leer su texto. Respaldos actual 0.16.1 y anterior 0.16.0; publicación GitHub verificada como última release, con hashes coincidentes. [Informe completo](CODE-QUALITY.md).
+
+
+## Ayuda bilingüe · 0.17.0 (36) · 19-12-2026
+
+207 pruebas registradas, 192 ejecutadas sin fallos y 15 opcionales omitidas. Cuatro nuevas validan equivalencia, búsqueda, destinos y etiquetas de ayuda. Recorrido aislado real con Apple Speech y Foundation Models, controles nativos es/en y exportación Markdown desde la interfaz. macOS 27.4, M1/8 GB, Xcode/SDK 27.3. Sin transcripciones privadas, descargas de modelos ni API externa. [Detalles, comandos y pendientes](HELP.md) · [Registro](evidence/paimon-help-0.17.0.json).

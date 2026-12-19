@@ -3,6 +3,8 @@ import AppKit
 import LAICore
 struct SidebarView:View {
     @Bindable var model:AppModel
+    @Environment(HelpNavigation.self) private var helpNavigation
+    @Environment(\.openWindow) private var openWindow
     @State private var deleting:Session?
     @FocusState private var searchFocused:Bool
     var body:some View {
@@ -59,6 +61,10 @@ struct SidebarView:View {
                 Label("Audio en tu Mac",systemImage:"lock.shield").font(.callout).foregroundStyle(.secondary)
                 SettingsLink { Label("Ajustes",systemImage:"gearshape") }
                     .buttonStyle(.plain).font(.body).help("Configuración").accessibilityIdentifier("sidebarSettings")
+                Button {
+                    helpNavigation.show(); openWindow(id:HelpNavigation.windowID)
+                } label: { Label("Ayuda de PAIMON",systemImage:"questionmark.circle") }
+                    .buttonStyle(.plain).accessibilityIdentifier("sidebarHelp")
                 Text("Creado por Sebastián Pastén F.").font(.caption).foregroundStyle(.secondary)
                     .textSelection(.enabled).fixedSize(horizontal:false,vertical:true)
             }.frame(maxWidth:.infinity,alignment:.leading).padding(16).fixedSize(horizontal:false,vertical:true)

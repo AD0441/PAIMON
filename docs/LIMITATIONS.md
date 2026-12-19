@@ -1,4 +1,4 @@
-# Limitaciones pendientes · PAIMON 0.16.1
+# Limitaciones pendientes · PAIMON 0.17.0
 
 - Se compila para macOS 26.0+, pero este equipo ejecuta macOS 27.3. Hace falta repetir las pruebas en macOS 26 y una sesión de varias horas antes de considerar una distribución estable.
 - El idioma de interfaz español/inglés no traduce transcripciones ni informes guardados. Mensajes de frameworks y cuadros de macOS pueden seguir el idioma del sistema.
@@ -69,3 +69,8 @@ Las pruebas de pipes comprueban el protocolo con procesos sintéticos; no son un
 El borrado retira datos y audio gestionados por PAIMON. Si SQLite sigue en uso o falla la retirada de archivos, el journal permanece y se muestra limpieza pendiente para reintentar al abrir. Una colisión preserva las copias ambiguas. Las pruebas siembran estados de interrupción y provocan errores de commit; no simulan un corte eléctrico ni certifican borrado físico de SSD o snapshots externos.
 
 La validación usa macOS 27.3 y PCM/sesiones sintéticas. Siguen pendientes macOS 26, captura prolongada y mediciones de recursos totales. [Revisión detallada](CODE-QUALITY.md).
+
+
+## Ayuda y localización · 0.17.0
+
+La ayuda está completa en español e inglés, pero no traduce el contenido de las sesiones. Los informes copiados y exportados conservan algunos encabezados en español; la guía lo explica con las etiquetas reales. Los paneles del sistema siguen el idioma de macOS. La revisión cubrió menú, cambio de idioma, búsqueda, accesos contextuales y una exportación real sintética; no todos los artículos, VoiceOver o tamaños, ni preparación desde cero de permisos/modelos. [Verificación](HELP.md).

@@ -6,9 +6,9 @@
   <p>
     <img alt="macOS 26 o posterior" src="https://img.shields.io/badge/macOS-26%2B-183B4A?style=flat-square&amp;logo=apple&amp;logoColor=white">
     <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple_Silicon-arm64-365D72?style=flat-square">
-    <img alt="Versión 0.16.1" src="https://img.shields.io/badge/versión-0.16.1-58616B?style=flat-square">
+    <img alt="Versión 0.17.0" src="https://img.shields.io/badge/versión-0.17.0-58616B?style=flat-square">
   </p>
-  <p><a href="https://github.com/AD0441/PAIMON/releases/download/v0.16.1/PAIMON-0.16.1.zip"><strong>Descargar PAIMON 0.16.1</strong></a> · <a href="#descargar-instalar-y-ejecutar">Instalación</a> · <a href="#qué-nos-diferencia">Funciones</a> · <a href="#compilar-desde-el-código-fuente">Código fuente</a></p>
+  <p><a href="https://github.com/AD0441/PAIMON/releases/download/v0.17.0/PAIMON-0.17.0.zip"><strong>Descargar PAIMON 0.17.0</strong></a> · <a href="#descargar-instalar-y-ejecutar">Instalación</a> · <a href="#qué-nos-diferencia">Funciones</a> · <a href="#compilar-desde-el-código-fuente">Código fuente</a></p>
 </div>
 
 ## Qué nos diferencia
@@ -29,7 +29,7 @@ PAIMON captura lo que ya suena en el Mac o transcribe una grabación que ya tien
 
 ## Descargar, instalar y ejecutar
 
-1. Descarga el ZIP de **PAIMON 0.16.1** en un **Mac con Apple Silicon y macOS 26 o posterior**. [Descargar ZIP](https://github.com/AD0441/PAIMON/releases/download/v0.16.1/PAIMON-0.16.1.zip).
+1. Descarga el ZIP de **PAIMON 0.17.0** en un **Mac con Apple Silicon y macOS 26 o posterior**. [Descargar ZIP](https://github.com/AD0441/PAIMON/releases/download/v0.17.0/PAIMON-0.17.0.zip).
 2. Descomprime el archivo y arrastra **PAIMON.app** a **Aplicaciones**. Si ya tienes PAIMON, ciérralo antes de reemplazar la app. El historial se conserva en el almacenamiento local. Si actualizas desde 0.14 o anterior, copia antes las respuestas del Asistente que quieras conservar: esas versiones solo las mantenían en memoria.
 3. Abre PAIMON. En **Ajustes → Inteligencia**, elige español o inglés y pulsa **Comprobar disponibilidad**. Si faltan recursos de voz, ve a **Ajustes → Modelos** y pulsa **Autorizar descarga del idioma seleccionado**. Activa **Apple Intelligence** desde Ajustes del Sistema para usar el resumen de Apple, el Asistente, la nueva polaridad textual y las etiquetas de emoción.
 4. Pulsa **Importar audio** para empezar con una grabación, o selecciona **Todo el sistema** o una aplicación abierta y pulsa **Iniciar**. Para capturar, concede el permiso de audio del sistema en macOS. Si activas el micrófono, concede también su permiso.
@@ -40,13 +40,26 @@ La descarga tiene firma ad hoc. La notarización y las pruebas de instalación e
 <details>
 <summary>Verificar la descarga con SHA-256</summary>
 
-Guarda el archivo de verificación en la misma carpeta que el ZIP y ejecuta el comando desde esa carpeta. [Descargar SHA-256](https://github.com/AD0441/PAIMON/releases/download/v0.16.1/PAIMON-0.16.1.zip.sha256).
+Guarda el archivo de verificación en la misma carpeta que el ZIP y ejecuta el comando desde esa carpeta. [Descargar SHA-256](https://github.com/AD0441/PAIMON/releases/download/v0.17.0/PAIMON-0.17.0.zip.sha256).
 
 ```bash
-shasum -a 256 -c PAIMON-0.16.1.zip.sha256
+shasum -a 256 -c PAIMON-0.17.0.zip.sha256
 ```
 
 </details>
+
+## Ayuda para empezar y seguir avanzando
+
+**PAIMON 0.17.0 incluye ayuda completa en español e inglés, sin conexión y sin cargar modelos de IA.** Ábrela desde **Ayuda → Ayuda de PAIMON**, el acceso de la barra lateral o **⌘?**. Los botones **?** de Ajustes y Exportar abren la guía correspondiente. El idioma sigue **Ajustes → Apariencia → Idioma de la interfaz**.
+
+- **Primer resultado guiado:** una grabación breve del presupuesto de un laboratorio, transcripción, resumen con citas y exportación.
+- **Instrucciones por tarea:** captura y barra de menús, importación, correcciones, modelos, separación de voces, análisis, Asistente y eliminación de sesiones.
+- **Un glosario de 39 términos:** polaridad, emociones, dBFS, Hz, embeddings, participación y otros conceptos, con unidades, ejemplos y límites de interpretación.
+- **Recuperación por síntoma:** permisos, ausencia de texto, resumen pendiente, respuestas mal formadas y presión de memoria.
+
+Las 23 entradas de cada idioma también se pueden leer aquí: **[Ayuda en español](docs/help/es.md)** · **[Help in English](docs/help/en.md)**. Comparten el contenido incluido en la app. [Integración y verificación](docs/HELP.md).
+
+![Ayuda de PAIMON en inglés: guía de exportación con buscador y enlaces internos](docs/images/paimon-help-en.png)
 
 ## Más continuidad para tus sesiones
 

@@ -5,6 +5,7 @@ import LAICore
 struct PaimonApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model=PaimonApp.makeModel()
+    @State private var helpNavigation=HelpNavigation()
     private static func makeModel() -> AppModel {
         #if PAIMON_REVIEW
         // This code is absent from the distributed build. All review state,
@@ -25,7 +26,7 @@ struct PaimonApp: App {
     }
     var body: some Scene {
         WindowGroup("PAIMON",id:"main") {
-            ContentView(model:model).frame(minWidth:1000,minHeight:650)
+            ContentView(model:model).environment(helpNavigation).frame(minWidth:1000,minHeight:650)
                 .task {
                     delegate.model=model; await model.bootstrap()
                     #if PAIMON_REVIEW
@@ -46,6 +47,7 @@ struct PaimonApp: App {
         .defaultSize(width:1240,height:800)
         .windowToolbarStyle(.unified)
         .commands {
+            PaimonHelpCommands(model:model,navigation:helpNavigation)
             CommandGroup(replacing:.newItem) {
                 Button(model.ui("Nueva sesión")) { model.newSession() }.keyboardShortcut("n").disabled(model.active)
                 Button(model.ui("Importar audio…")) { model.chooseAudioFile() }.keyboardShortcut("o").disabled(!model.canStartAudio)
@@ -54,7 +56,11 @@ struct PaimonApp: App {
                 Button(model.ui(model.state == .paused ? "Reanudar":"Pausar")) { Task { await model.pauseOrResume() } }.keyboardShortcut("p",modifiers:[.command,.shift]).disabled(![.recording,.paused].contains(model.state))
             }
         }
-        Settings { SettingsView(model:model) }
+        Window(model.ui("Ayuda de PAIMON"),id:HelpNavigation.windowID) {
+            HelpView(language:model.settings.interfaceLanguage ?? .spanish,navigation:helpNavigation)
+                .modifier(AppTheme(palette:model.settings.colorPalette ?? .petroleum,language:model.settings.interfaceLanguage ?? .spanish))
+        }.defaultSize(width:960,height:720)
+        Settings { SettingsView(model:model).environment(helpNavigation) }
         MenuBarExtra {
             CaptureMenu(model:model).modifier(AppTheme(palette:model.settings.colorPalette ?? .petroleum,language:model.settings.interfaceLanguage ?? .spanish))
         } label: {

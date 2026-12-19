@@ -1,0 +1,1484 @@
+{
+  "language": "es",
+  "title": "Ayuda de PAIMON",
+  "categories": [
+    {
+      "id": "start",
+      "title": "Primeros pasos"
+    },
+    {
+      "id": "tasks",
+      "title": "Cómo se usa"
+    },
+    {
+      "id": "glossary",
+      "title": "Glosario"
+    },
+    {
+      "id": "problems",
+      "title": "Problemas frecuentes"
+    },
+    {
+      "id": "data",
+      "title": "Datos y requisitos"
+    }
+  ],
+  "articles": [
+    {
+      "id": "start",
+      "category": "start",
+      "title": "Obtener tu primer resultado",
+      "introduction": "PAIMON convierte audio de tu Mac o una grabación local en texto con tiempos, resúmenes y análisis. Empieza con una grabación corta; no necesitas conocer el proyecto ni tener una clave API.",
+      "sections": [
+        {
+          "title": "Antes de empezar",
+          "paragraphs": [
+            "Necesitas un Mac con Apple Silicon y macOS 26 o posterior. El reconocimiento de Apple necesita recursos del idioma; los resúmenes nativos necesitan Apple Intelligence activado y su modelo disponible. Son capacidades independientes: puedes obtener una transcripción aunque el resumen no esté disponible."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Ejemplo: presupuesto del laboratorio",
+          "paragraphs": [],
+          "steps": [
+            "Abre **Ajustes** → **Inteligencia**. En **Idioma de Apple** elige **Español** para este ejemplo y pulsa **Comprobar disponibilidad**. Si faltan recursos, ve a **Modelos** y pulsa **Autorizar descarga del idioma seleccionado**. La primera preparación necesita Internet y tu autorización.",
+            "Prepara una grabación de 15–30 segundos con este texto de demostración: “Hoy revisamos el presupuesto del laboratorio. Acordamos comprar dos micrófonos. Ana enviará la cotización el viernes. Falta decidir dónde instalar los equipos”. Puedes grabarlo en Notas de Voz y guardar el archivo M4A. No uses información privada para practicar.",
+            "Cierra Ajustes. Pulsa **Importar audio**, selecciona el archivo y espera a que termine. No necesitas pulsar **Iniciar** para importar. El progreso y **Transcripción** muestran el avance.",
+            "Abre **Resumen**. Si el modelo está disponible y el resumen no aparece, pulsa el icono de flecha circular, **Actualizar resumen**. Revisa las citas antes de usar el informe.",
+            "Pulsa **Exportar**, selecciona Markdown y **Transcripción completa**, luego **Exportar…**. Elige dónde guardarlo. Abre el archivo y busca el texto sobre los micrófonos y la cotización."
+          ],
+          "items": []
+        },
+        {
+          "title": "Qué deberías obtener",
+          "paragraphs": [
+            "Una sesión en **Sesiones**, con transcripción y tiempos relativos al inicio del audio. El resumen puede identificar el acuerdo de compra, la tarea de Ana y la pregunta pendiente. La redacción y las secciones pueden variar; “el viernes” no debe convertirse en una fecha inventada. No todas las frases tienen que generar un hallazgo.",
+            "La sesión se guarda automáticamente en el almacenamiento local de PAIMON. La exportación queda en la carpeta que elegiste. Conserva el archivo original si quieres escuchar o analizar la voz más adelante."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "import",
+        "summary",
+        "export",
+        "glossary",
+        "speech-problem"
+      ],
+      "controls": [
+        "Actualizar resumen",
+        "Ajustes",
+        "Autorizar descarga del idioma seleccionado",
+        "Comprobar disponibilidad",
+        "Español",
+        "Exportar",
+        "Exportar…",
+        "Idioma de Apple",
+        "Importar audio",
+        "Iniciar",
+        "Inteligencia",
+        "Modelos",
+        "Resumen",
+        "Sesiones",
+        "Transcripción",
+        "Transcripción completa"
+      ]
+    },
+    {
+      "id": "record",
+      "category": "tasks",
+      "title": "Capturar una reunión o el audio del Mac",
+      "introduction": "Punto de partida: la ventana principal, sin una captura o importación en curso.",
+      "sections": [
+        {
+          "title": "Preparar y capturar",
+          "paragraphs": [],
+          "steps": [
+            "Pulsa el botón + en **Sesiones** o usa **Nueva sesión** (⌘N). Escribe el nombre y elige **Plantilla**: **Reunión**, **Clase** o **Video o podcast**.",
+            "Activa **Sistema** y en **Fuente** elige **Todo el sistema** o una aplicación abierta. La selección de aplicación depende de que Core Audio pueda capturar sus procesos. Activa **Micrófono** solo si quieres incluir esa entrada; selecciona el dispositivo en **Ajustes** → **Audio y memoria**.",
+            "Decide antes de comenzar si activas **Guardar audio**, **Separar voces**, **Vocal en vivo** o **Discurso automático**. Para empezar, deja las funciones opcionales apagadas. Guardar audio está desactivado por defecto.",
+            "Reproduce el contenido o inicia la reunión. Pulsa **Iniciar** (⌘⇧R). Si macOS pide permisos, autorízalos en su diálogo o en Ajustes del Sistema. PAIMON no silencia la reproducción ni instala un dispositivo virtual.",
+            "Comprueba el indicador de captura, la duración y la actividad de la fuente. **Pausar** suspende la captura; **Reanudar** la retoma. Usa **Detener** para finalizar y consolidar el texto y el resumen. Espera a que termine el guardado."
+          ],
+          "items": []
+        },
+        {
+          "title": "Resultado y control desde la barra de menús",
+          "paragraphs": [
+            "La sesión queda en **Sesiones**. Puedes cerrar la ventana principal y usar el icono PAIMON en la barra de menús: **Abrir ventana**, **Iniciar captura**, **Pausar**/**Reanudar** y **Detener y resumir**. Cerrar la ventana no equivale a detener la captura.",
+            "Si usas sistema y micrófono juntos, usa audífonos: los altavoces pueden volver a entrar por el micrófono y duplicar palabras. Las fuentes mantienen su identificación y sincronización, pero PAIMON no puede eliminar toda realimentación acústica."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "permissions",
+        "audio-problem",
+        "voices",
+        "live",
+        "data"
+      ],
+      "controls": [
+        "Abrir ventana",
+        "Ajustes",
+        "Audio y memoria",
+        "Clase",
+        "Detener",
+        "Detener y resumir",
+        "Discurso automático",
+        "Fuente",
+        "Guardar audio",
+        "Iniciar",
+        "Iniciar captura",
+        "Micrófono",
+        "Nueva sesión",
+        "Pausar",
+        "Plantilla",
+        "Reanudar",
+        "Reunión",
+        "Separar voces",
+        "Sesiones",
+        "Sistema",
+        "Todo el sistema",
+        "Video o podcast",
+        "Vocal en vivo"
+      ]
+    },
+    {
+      "id": "import",
+      "category": "tasks",
+      "title": "Importar y mejorar una grabación",
+      "introduction": "Punto de partida: un archivo de audio local, por ejemplo una grabación M4A del TIMMKOO o de Notas de Voz.",
+      "sections": [
+        {
+          "title": "Importar",
+          "paragraphs": [],
+          "steps": [
+            "Si el volumen es irregular, abre **Ajustes** → **Audio y memoria** → **Audio importado** y activa **Normalizar volumen y comprimir picos**. Se aplica a futuras importaciones y no modifica el original. No repara palabras recortadas o audio saturado.",
+            "Antes de importar, elige el motor y el idioma en **Inteligencia**. Activa **Separar voces** si ya descargaste sus modelos. Puedes añadir contexto antes de importar.",
+            "Pulsa **Importar audio** o **Importar audio…** (⌘O), y elige un único archivo. También puedes arrastrarlo a la ventana. No se importan enlaces de Internet ni pistas de video directamente.",
+            "Espera a que termine la lectura y la finalización del reconocimiento. **Cancelar importación** conserva el texto ya confirmado, pero no permite reanudar exactamente en el mismo punto; vuelve a importar para empezar una sesión nueva."
+          ],
+          "items": []
+        },
+        {
+          "title": "Encontrar y escuchar el resultado",
+          "paragraphs": [
+            "La nueva sesión usa el nombre del archivo y aparece en **Sesiones**. Sus tiempos corresponden al audio original. El texto se guarda por bloques; una sesión larga no se carga completa en RAM.",
+            "Conserva el archivo: PAIMON enlaza el original para reproducirlo y volver a analizarlo, sin copiarlo por defecto. Si lo moviste, usa **Vincular audio original** y selecciona la misma grabación. La aplicación comprueba que su duración sea compatible; un archivo distinto con duración parecida no demuestra que sea el correcto."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "start",
+        "voices",
+        "models",
+        "speech-problem",
+        "data"
+      ],
+      "controls": [
+        "Ajustes",
+        "Audio importado",
+        "Audio y memoria",
+        "Cancelar importación",
+        "Importar audio",
+        "Importar audio…",
+        "Inteligencia",
+        "Normalizar volumen y comprimir picos",
+        "Separar voces",
+        "Sesiones",
+        "Vincular audio original"
+      ]
+    },
+    {
+      "id": "summary",
+      "category": "tasks",
+      "title": "Crear y comprobar un resumen",
+      "introduction": "Punto de partida: una sesión con texto confirmado. El resumen es independiente de la transcripción original.",
+      "sections": [
+        {
+          "title": "Generar y revisar",
+          "paragraphs": [],
+          "steps": [
+            "Elige **Plantilla** según el contenido. Usa **Añadir contexto de la sesión** o **Editar contexto de la sesión** para completar **Objetivo**, **Temario** y **Glosario**, y pulsa **Guardar contexto**. El contexto orienta al modelo; no aporta hechos nuevos.",
+            "En **Resumen**, pulsa la flecha circular **Actualizar resumen** si necesitas iniciar o actualizar el resultado. Durante una captura se actualiza por bloques; configura **Actualizar cada** en **Ajustes** → **Inteligencia** (1, 3, 5 o 10 minutos; 5 por defecto). Puede adelantarse si se acumula texto. El silencio no provoca otra generación.",
+            "Elige **Ejecutiva**, **Completa** o **Acuerdos y pendientes**. Cambian la presentación, no generan una transcripción nueva. Usa las flechas de página cuando estén disponibles para consultar más hallazgos.",
+            "Pulsa el icono de cita **Ver evidencia** al final de un hallazgo. Comprueba el texto y el tiempo; usa **Ir al fragmento** o **Escuchar fragmento** si hay audio disponible. No uses un responsable, fecha o acuerdo que la evidencia no respalde.",
+            "Usa **Copiar texto** para pegar el informe con formato en Word o Pages; para un archivo, usa **Exportar**. Si corregiste el texto, actualiza el resumen. El menú contextual de la flecha ofrece **Rehacer desde la transcripción** para recalcular descartando el resumen anterior."
+          ],
+          "items": []
+        },
+        {
+          "title": "Qué se guarda",
+          "paragraphs": [
+            "El informe puede incluir tema, resumen general, ideas principales, acuerdos y decisiones, tareas pendientes, conceptos, preguntas abiertas y conclusiones, con citas. Las secciones sin evidencia pueden quedar vacías. Los resúmenes parciales se integran de forma acumulativa; no se envía una y otra vez toda la transcripción al modelo.",
+            "Si aparece “Resumen pendiente: …”, el texto confirmado sigue guardado. Una respuesta insuficiente o mal formada no se publica como si fuera una síntesis válida. Consulta la recuperación antes de repetir muchas veces."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "summary-problem",
+        "memory",
+        "export",
+        "google",
+        "glossary"
+      ],
+      "controls": [
+        "Actualizar cada",
+        "Actualizar resumen",
+        "Acuerdos y pendientes",
+        "Ajustes",
+        "Añadir contexto de la sesión",
+        "Completa",
+        "Copiar texto",
+        "Editar contexto de la sesión",
+        "Ejecutiva",
+        "Escuchar fragmento",
+        "Exportar",
+        "Glosario",
+        "Guardar contexto",
+        "Inteligencia",
+        "Ir al fragmento",
+        "Objetivo",
+        "Plantilla",
+        "Rehacer desde la transcripción",
+        "Resumen",
+        "Temario",
+        "Ver evidencia"
+      ]
+    },
+    {
+      "id": "transcript",
+      "category": "tasks",
+      "title": "Buscar, marcar y corregir el texto",
+      "introduction": "Punto de partida: abre una sesión desde la barra lateral.",
+      "sections": [
+        {
+          "title": "Buscar y conservar referencias",
+          "paragraphs": [],
+          "steps": [
+            "Escribe en **Buscar palabras en la sesión**. Para buscar en todo el historial, elige **Transcripciones** en la barra lateral o usa ⌘⇧F y **Buscar en todas las transcripciones**; escribe al menos dos caracteres. Los resultados globales se limitan a 50.",
+            "Usa **Anteriores** para cargar texto anterior y **Más recientes** para volver al final. **Seguir** controla el desplazamiento automático, no el reconocimiento. Los términos frecuentes son una muestra de la página, no un ranking de importancia de toda la sesión.",
+            "Pulsa **Marcar** (⌘⇧M) o haz clic secundario sobre un fragmento y elige **Marcar este fragmento**. Abre **Marcadores y notas**, escribe en **Añadir nota…** y pulsa **Guardar** para conservar la nota.",
+            "Para copiar, selecciona texto o usa **Copiar fragmento**. El icono superior **Copiar transcripción completa** copia toda la transcripción, aunque solo veas una página."
+          ],
+          "items": []
+        },
+        {
+          "title": "Corregir sin perder el original",
+          "paragraphs": [],
+          "steps": [
+            "Con la sesión detenida, usa el lápiz **Corregir fragmento**, modifica el texto y pulsa **Guardar corrección**. **Restaurar texto reconocido** recupera el texto del motor en el editor; guarda para aplicar la restauración.",
+            "Para sugerencias locales, abre **Revisar transcripción**, elige **Ortografía y puntuación**, **Contexto y terminología** o **Revisión completa**, y pulsa **Revisar transcripción** dentro del panel. Requiere Apple Intelligence disponible.",
+            "Compara cada propuesta con el original y el audio antes de **Aceptar** o **Rechazar**. **Aceptar propuestas de bajo riesgo** solo aplica propuestas mostradas que conservan las palabras, como puntuación y mayúsculas. No garantiza exactitud."
+          ],
+          "items": []
+        },
+        {
+          "title": "Después de editar",
+          "paragraphs": [
+            "Las correcciones se guardan por separado. Los resúmenes y análisis anteriores pueden marcarse como desactualizados; vuelve a generarlos antes de exportar conclusiones. El historial del Asistente se conserva, pero sus respuestas anteriores pueden perder vigencia."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "summary",
+        "assistant",
+        "export",
+        "glossary"
+      ],
+      "controls": [
+        "Aceptar",
+        "Aceptar propuestas de bajo riesgo",
+        "Anteriores",
+        "Añadir nota…",
+        "Buscar en todas las transcripciones",
+        "Buscar palabras en la sesión",
+        "Contexto y terminología",
+        "Copiar fragmento",
+        "Copiar transcripción completa",
+        "Corregir fragmento",
+        "Guardar",
+        "Guardar corrección",
+        "Marcadores y notas",
+        "Marcar",
+        "Marcar este fragmento",
+        "Más recientes",
+        "Ortografía y puntuación",
+        "Rechazar",
+        "Restaurar texto reconocido",
+        "Revisar transcripción",
+        "Revisión completa",
+        "Seguir",
+        "Transcripciones"
+      ]
+    },
+    {
+      "id": "voices",
+      "category": "tasks",
+      "title": "Separar voces y ponerles nombre",
+      "introduction": "Punto de partida: antes de una nueva captura o importación. La diarización es opcional y necesita descargar sus modelos.",
+      "sections": [
+        {
+          "title": "Activar la separación",
+          "paragraphs": [],
+          "steps": [
+            "Abre **Ajustes** → **Modelos** → **Diarización · instalación opcional** y pulsa **Descargar modelos**. Espera a “Modelos instalados · disponibles sin Internet”. La descarga es de aproximadamente 14 MB y necesita Internet solo para prepararse.",
+            "Activa **Separar voces** en Ajustes o en la cabecera de la ventana, antes de **Iniciar** o **Importar audio**. Las sesiones anteriores no adquieren hablantes automáticamente.",
+            "Cuando aparezcan etiquetas de hablante en **Transcripción**, pulsa una etiqueta, introduce **Nombre** y pulsa **Guardar**. El nombre se aplica a esa voz en esa sesión. Comprueba varios turnos antes de asignarlo."
+          ],
+          "items": []
+        },
+        {
+          "title": "Interpretar el resultado",
+          "paragraphs": [
+            "En vivo, las etiquetas pueden llegar después del texto. Voces solapadas, turnos cortos o audio difícil pueden quedar sin identificar o atribuirse mal. El modelo separa patrones de voz; no reconoce identidades ni nombres reales. Sistema y micrófono conservan fuentes independientes.",
+            "**Discurso** → **Participación** usa los turnos atribuidos para calcular tiempo e intervenciones. Sus porcentajes son por fuente y pueden solaparse entre personas; no equivalen a asistencia ni importancia. Para retirar la descarga opcional, usa **Borrar modelos**. Los recursos de Apple no se eliminan."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "models",
+        "discourse",
+        "glossary",
+        "analysis-problem"
+      ],
+      "controls": [
+        "Ajustes",
+        "Borrar modelos",
+        "Descargar modelos",
+        "Diarización · instalación opcional",
+        "Discurso",
+        "Guardar",
+        "Importar audio",
+        "Iniciar",
+        "Modelos",
+        "Nombre",
+        "Participación",
+        "Separar voces",
+        "Transcripción"
+      ]
+    },
+    {
+      "id": "sentiment",
+      "category": "tasks",
+      "title": "Analizar sentimientos y voz",
+      "introduction": "Punto de partida: una sesión terminada. El análisis del texto y el de la señal de voz responden preguntas diferentes.",
+      "sections": [
+        {
+          "title": "Analizar el texto",
+          "paragraphs": [],
+          "steps": [
+            "Abre **Sentimientos** y pulsa **Analizar sentimientos**. Si ya hay un resultado, el botón es **Volver a analizar** o **Actualizar análisis**. El cálculo contextual de polaridad requiere Apple Intelligence.",
+            "Examina la evolución temporal y selecciona un punto. Lee su fragmento y usa **Ir a la transcripción**. El gráfico muestra una selección de hasta 48 muestras; no puntúa necesariamente todas las intervenciones.",
+            "Interpreta −1 como una valoración negativa fuerte, 0 como lenguaje factual o neutro y +1 como una valoración positiva fuerte. Mixto, incierto o no analizado no reciben un cero automático. Revisa las citas si muchos puntos repiten un extremo."
+          ],
+          "items": []
+        },
+        {
+          "title": "Analizar el audio y comparar",
+          "paragraphs": [],
+          "steps": [
+            "En **Ajustes** → **Modelos** → **Análisis vocal**, activa **Mostrar Voz en Sentimientos**. Revisa **Sonidos por detectar** y selecciona las categorías que te interesan. Las mediciones y sonidos de macOS no requieren un modelo emocional externo.",
+            "Vuelve a **Sentimientos** → **Voz**. Necesitas el archivo importado vinculado o audio que PAIMON haya guardado. Si falta, usa **Vincular audio original**. Pulsa **Analizar voz** para mediciones o **Buscar sonidos seleccionados** para los eventos de sonido.",
+            "Para etiquetas emocionales experimentales, descarga un modelo en **Modelos** → **Emociones de voz · experimental**. Elige **Modelo vocal** y activa **Activar emociones de voz**. Solo se carga el elegido. Large y SUPERB ER permiten **Explorar similitud vocal con embeddings**.",
+            "En **Mixto**, pulsa **Analizar texto y voz**. Texto y voz se comparan en una escala temporal común; seleccionar un punto permite consultar su contexto y, si hay audio, escucharlo. No se fusionan en un diagnóstico único."
+          ],
+          "items": []
+        },
+        {
+          "title": "Límites del resultado",
+          "paragraphs": [
+            "Las emociones expresadas son etiquetas del lenguaje; las emociones de voz son estimaciones del sonido. Ninguna demuestra cómo se siente una persona. Los puntajes no son probabilidades. SUPERB ER fue entrenado con inglés y su uso en español es experimental. Los embeddings describen similitud de patrones, no identidad ni emoción cierta.",
+            "Los resultados derivados se guardan en la sesión y se pueden exportar con **Sentimientos y datos vocales**. No se conservan vectores completos de embeddings. Los datos antiguos de NaturalLanguage pueden ser muy negativos en texto factual; vuelve a analizar para obtener la polaridad contextual nueva."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "live",
+        "models",
+        "analysis-problem",
+        "glossary",
+        "export"
+      ],
+      "controls": [
+        "Activar emociones de voz",
+        "Actualizar análisis",
+        "Ajustes",
+        "Analizar sentimientos",
+        "Analizar texto y voz",
+        "Analizar voz",
+        "Análisis vocal",
+        "Buscar sonidos seleccionados",
+        "Emociones de voz · experimental",
+        "Explorar similitud vocal con embeddings",
+        "Ir a la transcripción",
+        "Mixto",
+        "Modelo vocal",
+        "Modelos",
+        "Mostrar Voz en Sentimientos",
+        "Sentimientos",
+        "Sentimientos y datos vocales",
+        "Sonidos por detectar",
+        "Vincular audio original",
+        "Volver a analizar",
+        "Voz"
+      ]
+    },
+    {
+      "id": "live",
+      "category": "tasks",
+      "title": "Elegir análisis durante la captura",
+      "introduction": "Punto de partida: antes de iniciar una captura. Las funciones opcionales comparten recursos con el reconocimiento.",
+      "sections": [
+        {
+          "title": "Elegir qué ejecutar",
+          "paragraphs": [],
+          "steps": [
+            "Activa **Guardar audio** si quieres escuchar o repetir análisis al finalizar. Sin esta opción, las muestras temporales del modo en vivo se descartan. No es necesario guardar audio para generar resúmenes o analizar discurso textual.",
+            "Activa **Vocal en vivo** para analizar ventanas de tres segundos por fuente. En **Ajustes** → **Modelos** → **Análisis durante la captura**, elige **Intervalo vocal**: cada 15 segundos, cada 30 segundos o cada minuto. El valor inicial es 30 segundos.",
+            "Activa **Discurso automático** para temas, argumentos y recursos por bloques. Ajusta **Intervalo de discurso** en la misma sección (2, 5 o 10 minutos; 5 por defecto). En una importación se ejecuta al finalizar.",
+            "Inicia la captura. Consulta los indicadores de la cabecera y **Sentimientos** o **Discurso** para los resultados disponibles. Detén la sesión para consolidarlos."
+          ],
+          "items": []
+        },
+        {
+          "title": "Cobertura y prioridad",
+          "paragraphs": [
+            "El muestreo vocal no cubre todo el audio ni completa automáticamente el gráfico **Mixto**. El análisis posterior completo necesita audio. Una ventana incompleta se descarta al detener.",
+            "La transcripción tiene prioridad. Con presión de memoria, temperatura alta o inferencia ocupada se reduce u omite trabajo opcional sin acumular muestras. Con Parakeet activo, el modo vocal conserva mediciones de señal y pospone inferencias; Discurso espera al final. No interpretes una ausencia de etiquetas como ausencia de emoción o sonido."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "record",
+        "sentiment",
+        "discourse",
+        "memory",
+        "data"
+      ],
+      "controls": [
+        "Ajustes",
+        "Análisis durante la captura",
+        "Discurso",
+        "Discurso automático",
+        "Guardar audio",
+        "Intervalo de discurso",
+        "Intervalo vocal",
+        "Mixto",
+        "Modelos",
+        "Sentimientos",
+        "Vocal en vivo"
+      ]
+    },
+    {
+      "id": "discourse",
+      "category": "tasks",
+      "title": "Explorar temas, argumentos y participación",
+      "introduction": "Punto de partida: una sesión con transcripción y Apple Intelligence disponible. No usa Gemini ni MLX como alternativa.",
+      "sections": [
+        {
+          "title": "Analizar y navegar",
+          "paragraphs": [],
+          "steps": [
+            "Abre **Discurso** y pulsa **Analizar discurso**. Si quedó trabajo guardado, usa **Continuar análisis**. **Cancelar** detiene el trabajo; los bloques confirmados permanecen guardados.",
+            "En **Explorar**, selecciona **Mapa de temas**, **Mapa de argumentos**, **Evolución de posturas**, **Participación**, **Recursos discursivos** o **Preguntas y respuestas**. Son listas y relaciones con citas, no diagramas de nodos.",
+            "Abre la evidencia de un resultado y usa **Ver transcripción** para revisar el pasaje. Comprueba las razones y objeciones en su contexto; la presencia de una cita no garantiza que la interpretación sea correcta.",
+            "Para **Participación**, activa **Separar voces** antes de capturar o importar. Sin turnos atribuidos, PAIMON no puede inventar tiempos por persona. Usa **Anteriores** y **Siguientes** para recorrer resultados extensos."
+          ],
+          "items": []
+        },
+        {
+          "title": "Interpretar el avance",
+          "paragraphs": [
+            "El porcentaje indica fragmentos revisados, no cantidad de hallazgos ni precisión. Al llegar a 100 % puede haber interpretaciones omitidas por falta de respaldo. Un aviso de análisis provisional indica que la sesión o su consolidación aún no están completas.",
+            "La evolución exige una postura explícita vinculada a una propuesta. El silencio no demuestra aceptación ni abandono. Los resultados consideran contexto acotado y pueden perder relaciones lejanas. Se guardan en SQLite y se exportan con **Discurso y participación**."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "voices",
+        "analysis-problem",
+        "glossary",
+        "export"
+      ],
+      "controls": [
+        "Analizar discurso",
+        "Anteriores",
+        "Cancelar",
+        "Continuar análisis",
+        "Discurso",
+        "Discurso y participación",
+        "Evolución de posturas",
+        "Explorar",
+        "Mapa de argumentos",
+        "Mapa de temas",
+        "Participación",
+        "Preguntas y respuestas",
+        "Recursos discursivos",
+        "Separar voces",
+        "Siguientes",
+        "Ver transcripción"
+      ]
+    },
+    {
+      "id": "assistant",
+      "category": "tasks",
+      "title": "Preguntar sobre una sesión",
+      "introduction": "Punto de partida: una sesión transcrita, detenida, con Apple Intelligence disponible. El Asistente consulta esta sesión, no Internet.",
+      "sections": [
+        {
+          "title": "Hacer y comprobar una pregunta",
+          "paragraphs": [],
+          "steps": [
+            "Abre **Asistente**, escribe en **Escribe una pregunta** y pulsa **Preguntar**. En el ejemplo del laboratorio, pregunta: “¿Qué tiene que enviar Ana?”.",
+            "Espera la respuesta local. Revisa sus citas y pulsa **Ir a la transcripción** para comprobar el pasaje. Una respuesta apropiada sería que enviará la cotización el viernes, si el reconocimiento lo conservó; no una fecha calculada.",
+            "Haz otra pregunta concreta si falta contexto. El modelo recibe una selección acotada de fragmentos relevantes; puede no encontrar una respuesta que sí existe. Usa la búsqueda de transcripciones para comprobarlo."
+          ],
+          "items": []
+        },
+        {
+          "title": "Historial y límites",
+          "paragraphs": [
+            "Las consultas, respuestas y citas se guardan localmente. La vista muestra hasta los últimos 12 turnos; **Asistente: consultas, respuestas y citas** en Exportar incluye el historial conservado completo. Al borrar la sesión también se borra su historial.",
+            "El Asistente se pausa durante captura, importación o presión de memoria. Las correcciones pueden dejar respuestas históricas desactualizadas. No ejecuta acciones ni verifica hechos externos. “No encontré evidencia” describe el resultado de la consulta, no prueba que el tema no se haya tratado."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "start",
+        "transcript",
+        "export",
+        "analysis-problem",
+        "glossary"
+      ],
+      "controls": [
+        "Asistente",
+        "Asistente: consultas, respuestas y citas",
+        "Escribe una pregunta",
+        "Ir a la transcripción",
+        "Preguntar"
+      ]
+    },
+    {
+      "id": "export",
+      "category": "tasks",
+      "title": "Exportar un informe y sus datos",
+      "introduction": "Punto de partida: una sesión seleccionada. Exportar usa resultados ya calculados; no ejecuta análisis nuevos.",
+      "sections": [
+        {
+          "title": "Elegir y guardar",
+          "paragraphs": [],
+          "steps": [
+            "Pulsa el icono **Exportar** (cuadrado con flecha hacia arriba), arriba a la derecha. Se abre **Exportar sesión**.",
+            "En **Formato**, elige TXT, MARKDOWN, PDF o JSON. Marca **Transcripción completa** y, si corresponde, **Exportar texto original sin correcciones**. Añade **Marcadores y notas** si los necesitas.",
+            "Selecciona las secciones del resumen. Para datos adicionales, marca **Sentimientos y datos vocales**, **Discurso y participación** y/o **Asistente: consultas, respuestas y citas**. Si una sección no tiene resultados, vuelve y ejecuta ese análisis primero.",
+            "Deja **Anexo de evidencias** activado para conservar citas en los informes de lectura. JSON siempre conserva referencias estructuradas. Pulsa **Exportar…**, elige nombre y carpeta en el panel de macOS y confirma el guardado.",
+            "Finder muestra el archivo guardado. Ábrelo y comprueba que contiene las secciones elegidas. Si cambiaste el texto y ves “Actualiza el resumen para incluir las correcciones.”, actualízalo antes: un resumen desactualizado no se exporta como vigente."
+          ],
+          "items": []
+        },
+        {
+          "title": "Elegir un formato",
+          "paragraphs": [],
+          "steps": [],
+          "items": [
+            "TXT: texto simple, sin negritas ni enlaces con formato.",
+            "Markdown: encabezados, negritas y enlaces a evidencias; la apariencia depende del lector Markdown. PDF: informe paginado con formato, para compartir o imprimir.",
+            "JSON: datos estructurados de transcripción, citas y análisis seleccionados, útiles para revisar puntajes y procedencia. No incluye la clave API ni vectores completos de embeddings.",
+            "**Copiar texto** en **Resumen** entrega texto enriquecido y texto simple para pegar. La aplicación de destino decide qué formato conserva.",
+            "Cambiar el idioma de la interfaz no traduce el contenido de la sesión. Algunos encabezados de los informes copiados o exportados se conservan en español, como **Resumen general**, **Acuerdos y decisiones**, **Compromisos** y **No especificado**, aunque uses English en la interfaz."
+          ]
+        }
+      ],
+      "related": [
+        "summary",
+        "sentiment",
+        "discourse",
+        "assistant",
+        "data"
+      ],
+      "controls": [
+        "Anexo de evidencias",
+        "Asistente: consultas, respuestas y citas",
+        "Copiar texto",
+        "Discurso y participación",
+        "Exportar",
+        "Exportar sesión",
+        "Exportar texto original sin correcciones",
+        "Exportar…",
+        "Formato",
+        "Marcadores y notas",
+        "Resumen",
+        "Sentimientos y datos vocales",
+        "Transcripción completa"
+      ]
+    },
+    {
+      "id": "history",
+      "category": "tasks",
+      "title": "Abrir o eliminar sesiones",
+      "introduction": "Punto de partida: la barra lateral Sesiones. Los archivos exportados son copias independientes.",
+      "sections": [
+        {
+          "title": "Encontrar una sesión",
+          "paragraphs": [],
+          "steps": [
+            "En **Sesiones**, escribe en **Buscar sesiones** para filtrar por nombre. Selecciona una sesión por su fecha y duración. Usa las flechas de página si hay más historial.",
+            "Abre **Transcripción**, **Resumen**, **Sentimientos**, **Discurso** o **Asistente** para consultar lo ya guardado. No necesitas repetir una importación para leer el texto."
+          ],
+          "items": []
+        },
+        {
+          "title": "Eliminar los datos gestionados por PAIMON",
+          "paragraphs": [],
+          "steps": [
+            "Detén la captura si esa sesión está activa. Haz clic secundario sobre la sesión y elige **Eliminar sesión…**. Revisa la confirmación y pulsa **Eliminar**. Esta acción no tiene deshacer en PAIMON.",
+            "Comprueba que desapareció de la lista y de la búsqueda de transcripciones. Se retiran transcripción, resúmenes, análisis, historial del Asistente, cachés, notas y audio que PAIMON guardó para esa sesión.",
+            "Si aparece un aviso de limpieza pendiente, cierra y vuelve a abrir PAIMON cuando no esté ocupado el almacenamiento. Se reintenta la limpieza. Si sigue el aviso, revisa espacio libre y permisos de la carpeta; no borres SQLite ni sus archivos auxiliares manualmente."
+          ],
+          "items": []
+        },
+        {
+          "title": "Qué debes borrar por tu cuenta",
+          "paragraphs": [
+            "El archivo original importado, las exportaciones que guardaste y copias externas o de Time Machine no se borran al eliminar una sesión. Puedes retirarlos en Finder si ya no los necesitas. PAIMON no certifica borrado físico de SSD ni elimina instantáneas externas."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "data",
+        "export",
+        "memory"
+      ],
+      "controls": [
+        "Asistente",
+        "Buscar sesiones",
+        "Discurso",
+        "Eliminar",
+        "Eliminar sesión…",
+        "Resumen",
+        "Sentimientos",
+        "Sesiones",
+        "Transcripción"
+      ]
+    },
+    {
+      "id": "models",
+      "category": "tasks",
+      "title": "Descargar, elegir y borrar modelos",
+      "introduction": "Punto de partida: Ajustes → Modelos, con la captura detenida. Los componentes opcionales no se descargan solos.",
+      "sections": [
+        {
+          "title": "Preparar una alternativa local",
+          "paragraphs": [],
+          "steps": [
+            "Para Apple, usa **Comprobar disponibilidad** en **Inteligencia**. Si falta reconocimiento, en **Modelos** pulsa **Autorizar descarga del idioma seleccionado**. Apple Intelligence se activa y descarga desde Ajustes del Sistema, no con el botón de Parakeet.",
+            "Elige el componente que necesitas y pulsa su **Descargar modelos**. Espera a que termine la descarga y preparación; **Cancelar descarga** la detiene. No selecciones carpetas manualmente para una instalación normal.",
+            "Activa su casilla o selecciona su motor. Para reconocimiento: **Usar Parakeet para transcribir** o **Motor** en **Inteligencia**. Para resúmenes: **Usar MLX para resumir nuevas sesiones**. Las sesiones anteriores conservan el proveedor elegido.",
+            "Para dejar de usarlo, detén el trabajo y pulsa **Borrar modelos** en ese componente. Se retira la descarga gestionada por PAIMON y se desactiva su uso. Los archivos propios seleccionados manualmente y los recursos de Apple no se borran."
+          ],
+          "items": []
+        },
+        {
+          "title": "Qué hace cada componente",
+          "paragraphs": [],
+          "steps": [],
+          "items": [
+            "Apple SpeechTranscriber: reconocimiento local en el idioma seleccionado. Apple Foundation Models: resúmenes, revisión, polaridad contextual, Discurso y Asistente, cuando Apple Intelligence está disponible. No son el mismo modelo.",
+            "FluidAudio · Parakeet Redux: alternativa multilingüe de transcripción, aproximadamente 220 MB descargados. Requiere el ejecutable FluidWorker incluido en la distribución preparada; usa Core ML con CPU y GPU permitidas. No resume.",
+            "Diarización: aproximadamente 14 MB; separa turnos de voces para nombrarlos y calcular participación. No reconoce identidades.",
+            "MLX · Qwen 1.5B: resúmenes locales alternativos con un modelo cuantizado y un entorno aislado, aproximadamente 1,4 GB instalados. Usa GPU/CPU. No sustituye Discurso, Asistente o la revisión de Apple. La preparación puede tardar más que la descarga.",
+            "emotion2vec+ Base (~94 MB), emotion2vec+ Large (~195 MB) y Wav2Vec2 Base · SUPERB ER (~122 MB): opciones experimentales de emociones de voz. Descarga el que quieras usar y selecciona **Modelo vocal**. Large y SUPERB ER ofrecen embeddings; no es necesario mantener los tres cargados.",
+            "**Usar modelos propios** e **Instalación manual…** son opciones avanzadas. Los campos Python de MLX, Script de integración y Carpeta del modelo son componentes distintos de un entorno manual, no tres modelos que debas elegir para una descarga automática."
+          ]
+        },
+        {
+          "title": "Sin conexión",
+          "paragraphs": [
+            "Después de instalar y comprobar los recursos, la captura y las funciones locales funcionan sin Internet. El tamaño descargado no es RAM residente. Core ML, Apple y MLX administran sus aceleradores; no todas las operaciones usan el Neural Engine. Si falta un componente, PAIMON informa el problema: no lo reemplaza por un servicio de nube en silencio."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "speech-problem",
+        "sentiment",
+        "voices",
+        "memory",
+        "data"
+      ],
+      "controls": [
+        "Autorizar descarga del idioma seleccionado",
+        "Borrar modelos",
+        "Cancelar descarga",
+        "Comprobar disponibilidad",
+        "Descargar modelos",
+        "Instalación manual…",
+        "Inteligencia",
+        "Modelo vocal",
+        "Modelos",
+        "Motor",
+        "Usar MLX para resumir nuevas sesiones",
+        "Usar Parakeet para transcribir",
+        "Usar modelos propios"
+      ]
+    },
+    {
+      "id": "settings",
+      "category": "tasks",
+      "title": "Cambiar idioma y preferencias",
+      "introduction": "Punto de partida: pulsa Ajustes en la barra lateral o el icono de deslizadores de la ventana.",
+      "sections": [
+        {
+          "title": "Idioma y apariencia",
+          "paragraphs": [],
+          "steps": [
+            "Abre **Apariencia** → **Idioma de la interfaz** → **Idioma** y elige **Español** o **English**. La ayuda cambia con esta selección. Los menús del sistema y paneles de archivos pueden seguir el idioma de macOS.",
+            "Para reconocer otro idioma, cambia **Idioma de Apple** en **Inteligencia** y comprueba sus recursos. El idioma de la interfaz no traduce sesiones ni cambia el idioma del reconocimiento. Parakeet detecta el idioma automáticamente.",
+            "En **Apariencia**, elige un acento en **Paleta de la aplicación**. Los fondos siguen el modo claro u oscuro de macOS; los colores de captura y avisos conservan su función."
+          ],
+          "items": []
+        },
+        {
+          "title": "Encontrar una opción",
+          "paragraphs": [],
+          "steps": [],
+          "items": [
+            "**Inteligencia**: motores, idioma de Apple, plantilla e intervalo de resumen, disponibilidad. **Google AI**: proveedor externo opcional y Llavero.",
+            "**Audio y memoria**: dispositivos, mejora del audio importado, guardar audio, almacenamiento y recuperación de memoria.",
+            "**Modelos**: descargas, separación de voces, sonidos, emociones, embeddings y análisis durante la captura. Algunas opciones están deshabilitadas mientras la sesión está activa; detén el trabajo antes de cambiarlas."
+          ]
+        },
+        {
+          "title": "Volver a esta ayuda",
+          "paragraphs": [
+            "Usa **Ayuda de PAIMON** en la barra lateral o en el menú Ayuda/Help de macOS (⌘?). El botón ? de **Exportar sesión** abre su guía; el de **Ayuda de ajustes** abre esta página. Busca por tarea, mensaje o término en **Buscar en la ayuda**. La ayuda no consulta sesiones ni carga modelos."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "models",
+        "permissions",
+        "memory",
+        "google",
+        "glossary"
+      ],
+      "controls": [
+        "Apariencia",
+        "Audio y memoria",
+        "Ayuda de PAIMON",
+        "Ayuda de ajustes",
+        "Buscar en la ayuda",
+        "English",
+        "Español",
+        "Exportar sesión",
+        "Google AI",
+        "Idioma",
+        "Idioma de Apple",
+        "Idioma de la interfaz",
+        "Inteligencia",
+        "Modelos",
+        "Paleta de la aplicación"
+      ]
+    },
+    {
+      "id": "google",
+      "category": "tasks",
+      "title": "Usar Google AI de forma opcional",
+      "introduction": "El modo predeterminado es local. Esta alternativa de resumen envía texto a Google y requiere una clave propia, Internet y cuota.",
+      "sections": [
+        {
+          "title": "Configurar y seleccionar",
+          "paragraphs": [],
+          "steps": [
+            "En **Ajustes** → **Google AI**, activa **Usar Google AI para resumir nuevas sesiones**. Lee la explicación del envío: fragmentos de transcripción, contexto y resúmenes previos salen del Mac. El audio y su reconocimiento permanecen locales.",
+            "Introduce tu clave en **Clave API de Google AI** y pulsa **Guardar en el Llavero**. Revisa **Modelo** y usa **Probar conexión**; esa prueba consulta metadatos, sin enviar transcripciones. Nunca compartas la clave en una exportación o un informe de errores.",
+            "Para una sesión existente, abre **Resumen** y marca **Usar Google AI para esta sesión**, luego **Actualizar resumen**. Cambiar la preferencia para sesiones nuevas no cambia las anteriores.",
+            "Para volver a local, desmarca la casilla de esa sesión. Desactiva la preferencia global para las siguientes y usa **Eliminar clave** si quieres retirar la credencial de este Mac."
+          ],
+          "items": []
+        },
+        {
+          "title": "Qué no cambia",
+          "paragraphs": [
+            "Sentimientos, Discurso, Asistente y revisión inteligente siguen usando sus motores locales; Google AI solo sustituye el resumen seleccionado. No hay cambio automático por RAM saturada ni ahorro de memoria total garantizado. La protección por presión de memoria también puede aplazar este proveedor.",
+            "HTTP 503 indica indisponibilidad temporal del servicio. PAIMON realiza reintentos limitados; conserva el texto y vuelve a actualizar más tarde. Para trabajar sin Internet, elige un motor local que esté preparado. Las condiciones, cuota y posibles cobros de Google dependen de tu proyecto."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "summary",
+        "summary-problem",
+        "memory",
+        "data"
+      ],
+      "controls": [
+        "Actualizar resumen",
+        "Ajustes",
+        "Clave API de Google AI",
+        "Eliminar clave",
+        "Google AI",
+        "Guardar en el Llavero",
+        "Modelo",
+        "Probar conexión",
+        "Resumen",
+        "Usar Google AI para esta sesión",
+        "Usar Google AI para resumir nuevas sesiones"
+      ]
+    },
+    {
+      "id": "permissions",
+      "category": "data",
+      "title": "Permisos de macOS y requisitos",
+      "introduction": "PAIMON solicita acceso a las fuentes que activas. El permiso de micrófono no reemplaza el permiso de audio del sistema.",
+      "sections": [
+        {
+          "title": "Preparar el equipo",
+          "paragraphs": [
+            "Requisitos: Apple Silicon, macOS 26 o posterior y espacio para sesiones y componentes elegidos. El objetivo es M1 con 8 GB; otros programas y los servicios de Apple también consumen memoria. Se ha validado esta ayuda en el entorno disponible; no supone certificación en todas las versiones de macOS.",
+            "Apple Intelligence debe estar habilitado y su modelo listo para funciones que usan Foundation Models. Tener un M1 compatible no garantiza que el modelo, idioma o recursos estén disponibles en ese momento. Usa **Comprobar disponibilidad** en PAIMON."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Conceder o recuperar acceso",
+          "paragraphs": [],
+          "steps": [
+            "Pulsa **Iniciar** con la fuente necesaria activada. Si aparece un diálogo de macOS, concede acceso solo si quieres capturar esa fuente. **Abrir Ajustes del Sistema** abre la aplicación de ajustes; busca Privacidad y seguridad / Privacy & Security.",
+            "Para **Sistema**, busca la categoría de grabación de pantalla y audio del sistema. Puede aparecer como “Grabación de pantalla y audio del sistema” o “Screen & System Audio Recording”, con una sección de solo audio. El nombre depende de la versión e idioma de macOS. Autoriza PAIMON para audio del sistema.",
+            "Para **Micrófono**, revisa Micrófono / Microphone. Si macOS solicita reconocimiento de voz, revisa Reconocimiento de voz / Speech Recognition. Confirma contraseñas o Touch ID directamente en macOS, nunca dentro de un informe o chat.",
+            "Si macOS pide cerrar y volver a abrir PAIMON, detén el trabajo y hazlo. Prueba una captura corta: el estado debe avanzar, mostrar actividad cuando hay voz y producir texto. Una barra de nivel sola no demuestra que el reconocimiento funcione."
+          ],
+          "items": []
+        }
+      ],
+      "related": [
+        "record",
+        "audio-problem",
+        "speech-problem",
+        "models"
+      ],
+      "controls": [
+        "Abrir Ajustes del Sistema",
+        "Comprobar disponibilidad",
+        "Iniciar",
+        "Micrófono",
+        "Sistema"
+      ]
+    },
+    {
+      "id": "audio-problem",
+      "category": "problems",
+      "title": "No entra audio o se repite",
+      "introduction": "Síntomas: la duración avanza sin texto, no hay actividad, una aplicación no aparece o se oyen palabras duplicadas en el resultado.",
+      "sections": [
+        {
+          "title": "Comprobar y recuperar",
+          "paragraphs": [],
+          "steps": [
+            "Confirma que el contenido está reproduciendo voz, que **Sistema** y/o **Micrófono** estén activados y que **Fuente** sea correcta. Para descartar un problema de selección por aplicación, prueba **Todo el sistema**. Revisa **Salida capturada** y el dispositivo **Micrófono** en **Audio y memoria**.",
+            "Si la aplicación está cerrada, ábrela y vuelve a elegirla. Algunas fuentes o procesos no son capturables. Revisa los permisos de audio del sistema por separado de los del micrófono; reinicia PAIMON si macOS lo solicita.",
+            "Si hay duplicaciones, usa audífonos y prueba solo **Sistema**. No actives el micrófono para volver a capturar los parlantes. La separación de fuentes no es cancelación de eco.",
+            "Haz una captura de 20 segundos con voz conocida. Comprueba actividad y texto confirmado en la fuente elegida. Si entra señal pero no texto, sigue “El reconocimiento no produce texto”."
+          ],
+          "items": []
+        }
+      ],
+      "related": [
+        "permissions",
+        "speech-problem",
+        "record"
+      ],
+      "controls": [
+        "Audio y memoria",
+        "Fuente",
+        "Micrófono",
+        "Salida capturada",
+        "Sistema",
+        "Todo el sistema"
+      ]
+    },
+    {
+      "id": "speech-problem",
+      "category": "problems",
+      "title": "El reconocimiento no produce texto",
+      "introduction": "Síntomas: recursos no disponibles, preparación que no termina, idioma equivocado o una importación sin transcripción.",
+      "sections": [
+        {
+          "title": "Comprobar y recuperar",
+          "paragraphs": [],
+          "steps": [
+            "Abre **Ajustes** → **Inteligencia**, revisa **Motor** e **Idioma de Apple** y pulsa **Comprobar disponibilidad**. Para el ejemplo del laboratorio usa **Español**. Descarga sus recursos desde **Modelos** si faltan.",
+            "Si elegiste Parakeet, confirma que aparece instalado y que la distribución incluye FluidWorker. Un mensaje de ejecutable o carpeta faltante requiere completar la instalación; no elegir archivos al azar. Prueba Apple si sus recursos están disponibles.",
+            "Para importaciones, abre el archivo en una aplicación de audio del Mac y comprueba que se escucha y no está vacío. Si no es decodificable, conviértelo a WAV, AIFF o M4A con una herramienta de confianza y vuelve a importar como una sesión nueva. PAIMON no extrae audio de una URL.",
+            "Si se atasca una importación, usa **Cancelar importación**, espera y prueba con 15–30 segundos de audio claro. Evita iniciar repetidamente trabajos en paralelo. El texto confirmado se conserva, pero reiniciar el archivo crea otra sesión."
+          ],
+          "items": []
+        },
+        {
+          "title": "Cómo comprobarlo",
+          "paragraphs": [
+            "La transcripción debe contener palabras reales del audio y tiempos razonables. Alcanzar 100 % de lectura no significa que el reconocimiento y el guardado hayan finalizado; espera a que termine la finalización. Un resumen no disponible no significa que la transcripción haya fallado."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "models",
+        "import",
+        "permissions",
+        "memory"
+      ],
+      "controls": [
+        "Ajustes",
+        "Cancelar importación",
+        "Comprobar disponibilidad",
+        "Español",
+        "Idioma de Apple",
+        "Inteligencia",
+        "Modelos",
+        "Motor"
+      ]
+    },
+    {
+      "id": "summary-problem",
+      "category": "problems",
+      "title": "El resumen queda pendiente o no se puede interpretar",
+      "introduction": "Síntomas: “Resumen pendiente”, “Failed to parse generated content.”, “The data couldn’t be read because it is missing.” o una síntesis insuficiente. Los mensajes de Apple pueden aparecer en inglés aunque la interfaz esté en español.",
+      "sections": [
+        {
+          "title": "Recuperar sin perder la transcripción",
+          "paragraphs": [],
+          "steps": [
+            "Comprueba que haya texto definitivo en **Transcripción**. El aviso no implica que se borró el texto: indica que el modelo no produjo un resultado válido para publicar.",
+            "Revisa **Ajustes** → **Inteligencia** → **Comprobar disponibilidad**. Si Apple Intelligence está desactivado o su modelo no está listo, resuélvelo en Ajustes del Sistema. Instalar reconocimiento de voz no instala el modelo de resumen.",
+            "Si aparece **Memoria bajo presión**, deja terminar la captura, cierra trabajo pesado que no necesites y espera a la recuperación. No pulses actualizar repetidamente: una generación a la vez protege la captura.",
+            "Cuando esté disponible, pulsa **Actualizar resumen**. Los bloques válidos y las compactaciones compatibles se reutilizan. Si el resultado previo quedó incoherente, usa el menú contextual **Rehacer desde la transcripción**. Guarda una exportación de texto si necesitas trabajar mientras tanto.",
+            "Si usas Google AI y aparece HTTP 503, espera y vuelve a intentar más tarde; revisa conexión, modelo y cuota. No es un permiso de audio. Puedes elegir un motor local preparado para evitar depender del servicio."
+          ],
+          "items": []
+        },
+        {
+          "title": "Cómo comprobarlo",
+          "paragraphs": [
+            "Debe aparecer una síntesis coherente con citas y avanzar el tiempo resumido. Un resumen vacío o una lista de hallazgos sin síntesis no equivale a éxito. Si falla nuevamente, conserva el mensaje y anota motor, versión y duración; no compartas claves ni contenido privado al reportarlo."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "summary",
+        "models",
+        "memory",
+        "google",
+        "export"
+      ],
+      "controls": [
+        "Actualizar resumen",
+        "Ajustes",
+        "Comprobar disponibilidad",
+        "Inteligencia",
+        "Memoria bajo presión",
+        "Rehacer desde la transcripción",
+        "Transcripción"
+      ]
+    },
+    {
+      "id": "analysis-problem",
+      "category": "problems",
+      "title": "Faltan análisis, citas o controles de voz",
+      "introduction": "Síntomas: no aparece Voz/Mixto, faltan etiquetas o participación, Discurso avisa contenido omitido, o un análisis está desactualizado.",
+      "sections": [
+        {
+          "title": "Comprobar y recuperar",
+          "paragraphs": [],
+          "steps": [
+            "Para mostrar **Voz** y **Mixto**, activa **Mostrar Voz en Sentimientos** en **Ajustes** → **Modelos**. Para repetir análisis vocal, vincula el original o usa una sesión capturada con **Guardar audio** activado desde el inicio. Activarlo después no recupera audio descartado.",
+            "Para emociones, revisa que el **Modelo vocal** esté descargado y **Activar emociones de voz** habilitado. Para sonidos, revisa las categorías seleccionadas. Para participación, necesitas **Separar voces** durante la adquisición y turnos atribuidos.",
+            "“Se omitieron interpretaciones sin respaldo suficiente.” significa que el resultado no pasó validaciones de evidencia; no que la conversación no contenga argumentos. Si aparece un error de interpretación, prueba **Continuar análisis** tras recuperar disponibilidad. El avance guardado no se pierde al cancelar.",
+            "Después de corregir una transcripción, usa **Actualizar análisis** o vuelve a ejecutar la función correspondiente. Revisa citas en el texto actual. Para sentimientos antiguos repetidos en −1, recalcula: el índice contextual nuevo distingue neutralidad y no asigna cero a datos ausentes."
+          ],
+          "items": []
+        },
+        {
+          "title": "Cómo comprobarlo",
+          "paragraphs": [
+            "Deben aparecer resultados respaldados por el fragmento seleccionado, o un aviso explícito de falta de evidencia. La ausencia de una etiqueta o hallazgo no demuestra ausencia del fenómeno. Exportar no repara ni genera el análisis: primero calcúlalo, luego selecciona su sección al exportar."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "sentiment",
+        "discourse",
+        "voices",
+        "models",
+        "glossary"
+      ],
+      "controls": [
+        "Activar emociones de voz",
+        "Actualizar análisis",
+        "Ajustes",
+        "Continuar análisis",
+        "Guardar audio",
+        "Mixto",
+        "Modelo vocal",
+        "Modelos",
+        "Mostrar Voz en Sentimientos",
+        "Separar voces",
+        "Voz"
+      ]
+    },
+    {
+      "id": "memory",
+      "category": "problems",
+      "title": "Memoria bajo presión o procesamiento lento",
+      "introduction": "El contador de MB en PAIMON mide su proceso. No incluye todos los servicios de Apple ni el consumo total del Mac.",
+      "sections": [
+        {
+          "title": "Reducir trabajo y recuperar",
+          "paragraphs": [],
+          "steps": [
+            "Consulta Monitor de Actividad / Activity Monitor para ver presión de memoria y otros procesos. Deja la transcripción como prioridad y cierra aplicaciones pesadas que no estés usando. No borres sesiones solo para intentar liberar la memoria del modelo.",
+            "Para próximas sesiones, desactiva **Vocal en vivo**, emociones, embeddings o **Discurso automático** si no los necesitas. Usa un único motor pesado y empieza con Apple o un modelo vocal menor. Borrar un modelo descargado libera disco, no garantiza reducir la RAM de servicios externos al proceso.",
+            "En **Ajustes** → **Audio y memoria**, revisa **Presión informada por macOS** y **Reanudar tras normalizarse la memoria**: 5, 15 o 30 segundos; 15 es el valor recomendado. Esto cambia la espera después de volver a normal, no eleva el umbral de macOS. Los avisos repetidos pueden ampliar la espera hasta dos minutos.",
+            "Espera a que desaparezca el aviso y se complete la espera de recuperación. Los resúmenes finales pendientes pueden retomarse entonces o al reabrir PAIMON. Si un análisis manual no se retoma solo, usa su botón nuevamente."
+          ],
+          "items": []
+        },
+        {
+          "title": "Cómo comprobarlo",
+          "paragraphs": [
+            "La presión debe volver a normal y avanzar el texto procesado sin congelar la interfaz. Una cifra aislada de MB no demuestra que todo el sistema esté estable. La importación puede avanzar a velocidad distinta de la reproducción; no hay un plazo garantizado para grabaciones largas ni inferencias opcionales."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "live",
+        "models",
+        "summary-problem",
+        "data"
+      ],
+      "controls": [
+        "Ajustes",
+        "Audio y memoria",
+        "Discurso automático",
+        "Presión informada por macOS",
+        "Reanudar tras normalizarse la memoria",
+        "Vocal en vivo"
+      ]
+    },
+    {
+      "id": "data",
+      "category": "data",
+      "title": "Archivos, almacenamiento y privacidad",
+      "introduction": "La transcripción y los resultados se guardan localmente de forma incremental. Las exportaciones y los originales importados tienen un ciclo de vida separado.",
+      "sections": [
+        {
+          "title": "Formatos y ubicación",
+          "paragraphs": [],
+          "steps": [],
+          "items": [
+            "Importación: audio local que AVAudioFile pueda decodificar, como WAV, AIFF, M4A y MP3 compatibles. El contenedor y su códec deben ser admitidos por macOS; la extensión por sí sola no garantiza compatibilidad. No se importan videos o URLs.",
+            "Sesiones: `~/Library/Application Support/LocalAudioIntelligence/`. Usa **Ajustes** → **Audio y memoria** → **Abrir almacenamiento local** para encontrarla. Incluye `sessions.sqlite` y archivos auxiliares de SQLite; no son basura ni deben retirarse mientras se usa la app.",
+            "Audio guardado: archivos CAF por fuente y sincronización dentro del almacenamiento de la sesión, solo si activaste **Guardar audio**. Los originales importados permanecen donde los guardaste; PAIMON conserva su vínculo.",
+            "Modelos opcionales: `~/Library/Application Support/PAIMON Models/`. Herramientas auxiliares: `~/Library/Application Support/PAIMON Tools/`. Los recursos nativos los gestiona macOS. Las preferencias se guardan por separado y la clave de Google en el Llavero.",
+            "Exportaciones: TXT, Markdown, PDF o JSON en la carpeta elegida en el panel de guardar. No aparecen automáticamente en la carpeta de sesiones."
+          ]
+        },
+        {
+          "title": "Red y privacidad",
+          "paragraphs": [
+            "El modo local no envía audio ni texto a Internet y no incluye telemetría. Las descargas explícitas de modelos y dependencias necesitan conexión durante la preparación. Los enlaces a Ko-fi o servicios externos se abren solo al pulsarlos.",
+            "La excepción es Google AI, desactivado por defecto: si lo habilitas y eliges para una sesión, envía texto para resumir. Desactívalo para mantener esa sesión local. Tener recursos descargados no evita esa conexión si seleccionaste el proveedor externo.",
+            "Si tu carpeta personal está sincronizada, copiada por Time Machine o incluida en otro respaldo, ese servicio tiene su propia política. Para una copia de seguridad de los datos gestionados, cierra PAIMON primero y copia la carpeta completa, no solo SQLite durante una escritura. Guarda aparte los originales importados que quieras conservar."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Límites que afectan la lectura",
+          "paragraphs": [
+            "Las vistas usan páginas acotadas: hasta 300 fragmentos de transcripción y 120 hallazgos de resumen por página. Eso no limita el contenido guardado ni la exportación completa. Los modelos usan contexto acotado y pueden omitir datos; revisa siempre citas y audio antes de usar compromisos o atribuciones."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "permissions",
+        "history",
+        "models",
+        "export",
+        "google"
+      ],
+      "controls": [
+        "Abrir almacenamiento local",
+        "Ajustes",
+        "Audio y memoria",
+        "Guardar audio"
+      ]
+    },
+    {
+      "id": "glossary",
+      "category": "glossary",
+      "title": "Entender términos y gráficos",
+      "introduction": "Busca aquí los términos de la interfaz y los informes. Las mediciones de señal, los puntajes del texto y las etiquetas emocionales tienen significados distintos.",
+      "sections": [
+        {
+          "title": "Transcripción / Transcript",
+          "paragraphs": [
+            "Texto reconocido del audio, en el panel Transcripción. Un fragmento parcial puede cambiar; uno definitivo ya fue confirmado y guardado. Definitivo no significa libre de errores."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Fuente y pista / Source and track",
+          "paragraphs": [
+            "Origen del audio: Sistema, Micrófono o Archivo. Aparece en la cabecera, fragmentos y análisis vocal. Dos fuentes pueden contener la misma voz si el micrófono capta los altavoces."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Marca temporal / Timestamp",
+          "paragraphs": [
+            "Posición relativa al inicio de la sesión o archivo, no hora del día. Se muestra como hh:mm:ss: 00:02:30 son dos minutos y treinta segundos. Las citas usan estos tiempos para volver al audio y texto."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "VAD y actividad de voz / Voice activity detection",
+          "paragraphs": [
+            "Detección de intervalos que podrían contener habla. Aparece en los indicadores de actividad y el procesamiento de audio. No transcribe palabras ni reconoce quién habla; ruido o música pueden afectar la detección."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Plantilla / Template",
+          "paragraphs": [
+            "Orientación del resumen: Reunión, Clase o Video o podcast, en la cabecera y Ajustes. Prioriza compromisos o conceptos según el contenido; no convierte una explicación en una tarea real."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Contexto / Context",
+          "paragraphs": [
+            "Objetivo, temario y glosario que introduces en Contexto de la sesión. Orientan el lenguaje y la selección de temas, pero no son prueba de que algo se dijo."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Hallazgo / Finding",
+          "paragraphs": [
+            "Elemento extraído, como idea, decisión, tarea o pregunta, en Resumen o Discurso. Debe tener evidencia. Un listado de hallazgos no garantiza que el modelo haya cubierto todo."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Evidencia y cita / Evidence and quotation",
+          "paragraphs": [
+            "Texto de respaldo y su tiempo, accesible con el icono de cita. Permite verificar un resultado. Que la cita exista no prueba que toda interpretación o vínculo sea correcto."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Acuerdo, decisión y tarea / Agreement, decision and task",
+          "paragraphs": [
+            "Un acuerdo o decisión es un compromiso explícito. Una tarea es una actividad pendiente y solo lleva responsable o fecha si aparecen. En el ejemplo, Ana envía una cotización el viernes; la fecha de calendario no está establecida. Aparecen en Resumen."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Resumen parcial y acumulativo / Partial and cumulative summary",
+          "paragraphs": [
+            "Una síntesis por bloques y su integración con resultados anteriores. Aparece durante la captura. Puede cambiar al incorporarse texto nuevo y no sustituye la transcripción original."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Contexto del modelo, tokens y compactación",
+          "paragraphs": [
+            "El contexto es el texto y estructura que caben en una solicitud al modelo. Un token es una unidad de procesamiento, no necesariamente una palabra. PAIMON reduce fuentes por bloques y reutiliza compactaciones válidas para evitar llamadas repetidas; una reducción puede omitir matices. Se refleja en el procesamiento y estados, no exige ajustes manuales de tokens."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Desactualizado y provisional / Out of date and provisional",
+          "paragraphs": [
+            "Un resultado desactualizado usa texto anterior a una corrección. Provisional significa que aún se incorporará o consolidará contenido. Aparece en informes y análisis; vuelve a generar antes de tratarlo como versión final."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Polaridad / Sentiment polarity",
+          "paragraphs": [
+            "Valoración del lenguaje en Sentimientos → Texto, de −1 (negativa fuerte) a +1 (positiva fuerte); 0 es factual/neutra. Los niveles ordinales no son probabilidades ni una escala clínica. Una descripción de un problema puede ser factual y neutra."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Cambio de polaridad / Polarity change",
+          "paragraphs": [
+            "Diferencia de valoración entre muestras textuales en el tiempo. Un salto del gráfico no prueba un cambio emocional de una persona: pueden haber cambiado el tema, el hablante o el contexto. Consulta ambas citas."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Neutro, mixto, incierto y no analizado",
+          "paragraphs": [
+            "Neutro es un resultado válido de 0. Mixto combina valoraciones opuestas; incierto carece de claridad suficiente; no analizado no tiene cálculo. Los últimos tres no se deben reemplazar por un cero artificial en el gráfico. Se distinguen en Sentimientos y sus datos exportados."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Emociones expresadas / Expressed emotions",
+          "paragraphs": [
+            "Etiquetas inferidas del lenguaje en Sentimientos, como alegría o tristeza. Describe expresiones del fragmento, no el estado psicológico ni la personalidad de quien habla. Ironía y citas pueden confundir el modelo."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Emociones de voz / Voice emotions",
+          "paragraphs": [
+            "Etiquetas experimentales del modelo vocal a partir de la señal, visibles en Voz o Mixto. No equivalen a emociones expresadas por el texto. El idioma de entrenamiento, ruido y micrófono limitan la interpretación."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Confianza o puntaje / Confidence or score",
+          "paragraphs": [
+            "Salida de un clasificador, visible en eventos de sonido o emociones. Un valor más alto indica preferencia interna del modelo, no una probabilidad calibrada de que la emoción sea real. No compares directamente puntajes de modelos distintos."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Intensidad, RMS y dBFS / Level, RMS and dBFS",
+          "paragraphs": [
+            "Medición de energía de la señal en Voz. RMS resume la amplitud; dBFS usa el máximo digital como 0. −20 dBFS es una señal más intensa que −40 dBFS. No son decibeles acústicos de una sala ni una medida de enojo."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Altura y variación tonal / Pitch and pitch variation",
+          "paragraphs": [
+            "Estimaciones de frecuencia fundamental y su variación, en Hz, en Voz. Hz son ciclos por segundo. Una altura más alta no demuestra nerviosismo; puede corresponder a otra persona, una vocal, ruido o un error de estimación."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Señal baja y pausas / Low signal and pauses",
+          "paragraphs": [
+            "En Voz, porcentaje del intervalo con nivel de −46 dBFS o menos. Por ejemplo, 50 % es la mitad de esa ventana por debajo del umbral. Es una heurística de nivel bajo, no silencio absoluto ni prueba de duda o falta de participación."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Sonidos por detectar / Sounds to detect",
+          "paragraphs": [
+            "Categorías del clasificador de sonido, elegidas en Ajustes → Modelos → Análisis vocal. Puede señalar risas, aplausos u otros eventos compatibles. Seleccionar una categoría permite buscarla; no garantiza detección completa ni identifica a quien la produce."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Embedding vocal / Voice embedding",
+          "paragraphs": [
+            "Vector que describe patrones acústicos de una ventana. Se explora con Large o SUPERB ER en el análisis vocal. Sirve para comparar muestras; no es una etiqueta de emoción, una transcripción ni una identidad biométrica confirmada."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Similitud y distancia coseno / Cosine similarity and distance",
+          "paragraphs": [
+            "Comparan embeddings en la exploración vocal. Similitud 1 indica vectores iguales; distancia = 1 − similitud. El umbral de cambio expresivo es exploratorio: superarlo puede reflejar otra voz, ruido o expresión. No representa un porcentaje de cambio emocional."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Diarización y turno / Diarization and turn",
+          "paragraphs": [
+            "Diarización separa quién habla cuándo, mediante patrones de voz. Un turno es un intervalo atribuido a una voz, visible en Transcripción y Participación. No asigna nombres reales; los introduces tú y puede haber errores de atribución."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Participación / Participation",
+          "paragraphs": [
+            "Tiempo de habla, turnos y duración derivados de diarización en Discurso. Los porcentajes son por fuente; pueden existir solapes y voces sin atribuir. No mide asistencia, atención, poder ni valor de los aportes."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Mapa de temas / Topic map",
+          "paragraphs": [
+            "Agrupación de temas y subtemas con referencias en Discurso. Permite ver aparición y reaparición de asuntos. El contador agrupa hallazgos, no todas las menciones lingüísticas; actualmente es una lista navegable."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Mapa de argumentos / Argument map",
+          "paragraphs": [
+            "Relaciones entre propuestas, razones, ejemplos, objeciones y respuestas en Discurso. Una objeción es un reparo al planteamiento; una razón lo sustenta. El mapa no demuestra validez lógica ni verdad externa."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Evolución de posturas / Position evolution",
+          "paragraphs": [
+            "Cambios explícitos de una propuesta en Discurso: mantener, modificar, aceptar o abandonar. Necesita citas y vínculo con la propuesta. Ausencia de objeciones no es aceptación; un condicional no confirma una decisión."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Recursos discursivos / Discourse resources",
+          "paragraphs": [
+            "Definición explica un término; analogía compara dominios; ejemplo ilustra un caso; generalización amplía una afirmación; duda o certeza expresan grado de seguridad. Se listan con citas en Discurso. Una etiqueta describe lenguaje y no comprueba la afirmación."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Preguntas abiertas y preguntas del Asistente",
+          "paragraphs": [
+            "Las preguntas abiertas del informe son asuntos no resueltos en la conversación. Preguntas y respuestas en Discurso vincula intervenciones de participantes. Las preguntas del Asistente son consultas tuyas después; no se incorporan como hechos de la reunión."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Normalización y compresión / Normalization and compression",
+          "paragraphs": [
+            "En Audio y memoria, ajustan el volumen y limitan picos del audio importado para reconocerlo. Compresión aquí es dinámica de amplitud, no comprimir un ZIP. No modifica el original ni elimina ruido o recupera señal saturada."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Modelo, motor y backend / Model, engine and backend",
+          "paragraphs": [
+            "Un modelo son sus parámetros aprendidos; un motor o backend integra su ejecución. Aparecen en Ajustes. Apple Speech reconoce; Foundation Models resume y analiza texto; Parakeet reconoce; MLX ejecuta resúmenes locales; Google AI es externo y opcional."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Core ML, Metal, ANE y cuantización",
+          "paragraphs": [
+            "Tecnologías o formatos mencionados en los modelos: Core ML ejecuta modelos de Apple; Metal habilita cómputo GPU; ANE es el Apple Neural Engine; cuantización reduce precisión de pesos y tamaño. El dispositivo compatible no demuestra que una operación use ANE ni garantiza mejor calidad."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Memoria unificada, RAM y MB / Unified memory, RAM and MB",
+          "paragraphs": [
+            "CPU, GPU y otros componentes comparten memoria en Apple Silicon. El contador MB de la app muestra su proceso, no todos los servicios de modelos. El tamaño de un modelo descargado en MB o GB es disco, no su consumo total en ejecución."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Presión de memoria / Memory pressure",
+          "paragraphs": [
+            "Estado informado por macOS según demanda y recursos, no un porcentaje fijo de RAM. Aparece en avisos y Audio y memoria. PAIMON aplaza trabajo opcional y espera recuperación; cambiar la espera no eleva el umbral del sistema."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "SQLite, WAL y caché / SQLite, WAL and cache",
+          "paragraphs": [
+            "SQLite guarda sesiones y análisis. WAL y otros archivos auxiliares permiten escrituras seguras; la caché conserva reducciones reutilizables. Se encuentran en almacenamiento local y no son archivos basura. Usa Eliminar sesión para retirar datos relacionados; no los borres a mano durante el uso."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "Clave API, Llavero y HTTP 503",
+          "paragraphs": [
+            "La clave autoriza el proveedor Google AI opcional y se guarda en el Llavero de macOS. No es necesaria para el modo local. HTTP 503 indica indisponibilidad temporal remota, no un error del micrófono o una clave que deba publicarse."
+          ],
+          "steps": [],
+          "items": []
+        },
+        {
+          "title": "JSON, Markdown y PDF",
+          "paragraphs": [
+            "Formatos de Exportar: JSON conserva estructuras y referencias para analizar datos; Markdown conserva marcas de formato legibles; PDF fija la presentación por páginas. TXT es texto simple. Ninguno ejecuta análisis al exportar."
+          ],
+          "steps": [],
+          "items": []
+        }
+      ],
+      "related": [
+        "sentiment",
+        "discourse",
+        "models",
+        "memory",
+        "export"
+      ],
+      "controls": []
+    }
+  ]
+}

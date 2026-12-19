@@ -9,7 +9,11 @@ struct ExportSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Exportar sesión").font(.title2.weight(.semibold))
+            HStack {
+                Text("Exportar sesión").font(.title2.weight(.semibold))
+                Spacer()
+                HelpTopicButton(topic:"export",label:model.ui("Ayuda para exportar"))
+            }
             Picker("Formato", selection: $format) {
                 ForEach(ExportFormat.allCases, id: \.self) { Text($0.rawValue.uppercased()).tag($0) }
             }.pickerStyle(.segmented)
@@ -55,5 +59,7 @@ struct ExportSheet: View {
                 }.buttonStyle(.borderedProminent)
             }
         }.padding(24).frame(width:480,height:640)
+            .modifier(AppTheme(palette:model.settings.colorPalette ?? .petroleum,
+                               language:model.settings.interfaceLanguage ?? .spanish))
     }
 }

@@ -1,0 +1,71 @@
+{
+  "version": "0.17.0",
+  "build": 36,
+  "date": "2026-12-19",
+  "environment": {
+    "hardware": "Apple M1",
+    "unifiedMemoryGiB": 8,
+    "macOS": "27.4",
+    "Xcode": "27.3",
+    "SDK": "27.3"
+  },
+  "help": {
+    "languages": [
+      "es",
+      "en"
+    ],
+    "articlesPerLanguage": 23,
+    "glossaryEntriesPerLanguage": 39,
+    "bundledOffline": true,
+    "nativeMenuOpened": true,
+    "sidebarOpened": true,
+    "languageChangedThroughSettings": true,
+    "localizedWindowTitleVerified": true,
+    "contextualSettingsAndExportOpened": true,
+    "keyboardNoResultsVerified": true,
+    "allInternalTargetsCheckedByTests": true
+  },
+  "tests": {
+    "registered": 207,
+    "passed": 192,
+    "optionalSkipped": 15,
+    "helpTests": 4
+  },
+  "syntheticWorkflow": {
+    "fixture": "Tests/Fixtures/spanish-synthetic.aiff",
+    "speechEngine": "Apple SpeechTranscriber",
+    "summaryEngine": "Apple Foundation Models",
+    "sessionStatus": "completed",
+    "transcriptSegments": 1,
+    "summarySnapshots": 2,
+    "exportViaNativeUI": "Markdown with transcript and evidence",
+    "exportBytes": 1723,
+    "exportSHA256": "987641277bd5c67a536dbac286b39abe170f120f9ca9ef86e5ecfc389db3b2ab",
+    "summaryOwnerOmitted": "The task table retained No especificado; the guide warns about omissions."
+  },
+  "privacy": {
+    "userTranscriptsInspected": false,
+    "externalAIUsed": false,
+    "modelsDownloaded": false
+  },
+  "pending": [
+    "macOS 26",
+    "VoiceOver and all sizes/appearance combinations",
+    "every manual article/link path",
+    "fresh permissions and optional model setup",
+    "sustained total resource measurements"
+  ],
+  "installedPackage": {
+    "version": "0.17.0",
+    "build": 36,
+    "strictAdHocSignatureVerified": true,
+    "executableMatchesArchive": true,
+    "bothHelpResourcesMatchSource": true,
+    "existingSessionAndSegmentCountsPreserved": true,
+    "currentArchiveSHA256": "c8557d8afd36ccc35099f2ad18b1e49797cd9717d5c675a272148c8bb72ab3bd",
+    "backups": [
+      "0.17.0 (36)",
+      "0.16.1 (35)"
+    ]
+  }
+}

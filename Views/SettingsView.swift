@@ -6,6 +6,7 @@ struct SettingsView:View {
     @State private var googleKey=""
     @State private var showManualMLX=false
     var body:some View {
+        VStack(spacing:0) {
         TabView {
             Form {
                 Section("Reconocimiento de voz") {
@@ -252,7 +253,13 @@ struct SettingsView:View {
                     Text("Tu aporte es voluntario y ayuda a mantener el proyecto.").font(.caption).foregroundStyle(.secondary)
                 }
             }.formStyle(.grouped).tabItem { Label("Apariencia",systemImage:"paintpalette") }
-        }.padding(12).frame(width:720,height:640)
+        }
+        HStack {
+            HelpTopicButton(topic:"settings",label:model.ui("Ayuda de ajustes"))
+            Text("Ayuda de ajustes").font(.caption).foregroundStyle(.secondary)
+            Spacer()
+        }.padding(.horizontal,16).padding(.top,4)
+        }.padding(12).frame(width:720,height:670)
             .sheet(isPresented:$showManualMLX) { manualMLXSettings }
             .modifier(AppTheme(palette:model.settings.colorPalette ?? .petroleum,language:model.settings.interfaceLanguage ?? .spanish)).onDisappear { googleKey="" }
     }

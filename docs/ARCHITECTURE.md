@@ -1,4 +1,4 @@
-# Arquitectura y privacidad · PAIMON 0.16.1
+# Arquitectura y privacidad · PAIMON 0.17.0
 
 El producto se llama **PAIMON**, con el descriptor **Local Audio Intelligence** y el lema **Transformando sonido en conocimiento.** El nombre visible, el ejecutable y el bundle `.app` usan PAIMON. Se conserva `local.audio.intelligence` como identidad de preferencias y permisos, así como la carpeta de datos anterior para evitar migraciones innecesarias. La marca vigente se conserva en `Resources/Brand` mediante fuentes SVG/PNG reproducibles; los iconos anteriores quedan en el historial de Git. El ICNS generado se carga mediante los mecanismos nativos de macOS. No intervienen modelos ni recursos remotos en la identidad visual.
 
@@ -133,3 +133,8 @@ La cola final pagina por (created, session) con una cota capturada al comenzar. 
 El journal de eliminación no usa FK con sessions. Registra una intención antes de retirar audio, renombra dentro del mismo volumen durante el DELETE y recupera conforme al estado confirmado. El barrido trabaja en páginas de 50 secuencias estables y usa temporalmente timeout cero. El mantenimiento captura secuencias concretas en una tabla TEMP de enteros antes del checkpoint y retira solo esas intenciones; las purgas concurrentes posteriores se conservan. La tabla TEMP desaparece con la conexión y no guarda transcripción ni PCM.
 
 LocalWorker usa descriptores no bloqueantes, bloques de hasta 16 KiB y framing por bytes. Las esperas ceden con backoff acotado, el deadline usa ContinuousClock y el cierre se comparte en una tarea no cancelada con el solicitante. El límite por respuesta es 2 MB. Los callers actuales usan 30/180 s; se rechazan plazos inválidos o superiores a un día.
+
+
+## Ayuda local · 0.17.0
+
+HelpBook carga los recursos JSON es/en del bundle LAICore, también disponibles en SwiftPM. Es solo lectura y no conoce SessionStore, inferencia o red. HelpNavigation mantiene selección y consulta de la ventana auxiliar; HelpView presenta contenido SwiftUI. Los accesos usan openWindow con un ID estable y la preferencia AppLanguage existente. Las copias públicas Markdown se generan del mismo recurso con script/export_help.py. ExportSheet aplica AppTheme explícitamente para respetar el idioma en su presentación modal. No hay migración de datos ni dependencias adicionales.

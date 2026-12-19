@@ -14,7 +14,7 @@ let package = Package(
     targets: [
         .systemLibrary(name: "CSQLite", pkgConfig: "sqlite3"),
         .target(name: "AudioRing", publicHeadersPath: "include", linkerSettings: [.linkedFramework("CoreAudio")]),
-        .target(name: "LAICore", dependencies: ["AudioRing", "CSQLite"]),
+        .target(name: "LAICore", dependencies: ["AudioRing", "CSQLite"], resources: [.copy("Help/Resources")]),
         .executableTarget(name: "LAIApp", dependencies: ["LAICore"], path: ".", exclude: ["Sources", "Tests", "Tools", "docs", "Resources", "script", "Integrations", "README.md", "LocalAudioIntelligence.xcodeproj"]+installedOutputs+packagedArchives, sources: ["App", "Views", "ViewModels"]),
         .executableTarget(name: "LAICheck", dependencies: ["LAICore"], path: "Tools"),
         .testTarget(name: "LAICoreTests", dependencies: ["LAICore", "AudioRing"]),

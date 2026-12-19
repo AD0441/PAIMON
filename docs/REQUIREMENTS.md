@@ -1,7 +1,7 @@
 # PAIMON — Requisitos y estado del producto
 
 - **Versión del documento:** 1.5 · **Fecha:** 16 de noviembre de 2026.
-- **Base revisada:** PAIMON 0.16.1 (35); los estados históricos de la matriz conservan su evidencia original.
+- **Base revisada:** PAIMON 0.17.0 (36); los estados históricos de la matriz conservan su evidencia original.
 - **Producto:** PAIMON · Local Audio Intelligence · Transformando sonido en conocimiento.
 - **Autor:** Sebastián Pastén F.
 
@@ -283,3 +283,10 @@ Validación y límites: [VALIDATION.md](VALIDATION.md#recuperación-del-resumen-
 | CAL-01 | V acotada | Revisión independiente por cinco ejes, prueba de mutación, batería completa y generación nativa adicional. |
 
 [Alcance y resultados](CODE-QUALITY.md).
+
+
+## 23. Ayuda bilingüe integrada · 0.17.0
+
+- **Implementado y comprobado:** ventana nativa local, menú Ayuda, acceso lateral, guías contextuales de Ajustes y Exportar; idioma seleccionado en Apariencia, buscador y referencias internas.
+- **Contenido:** 23 entradas equivalentes por idioma y glosario de 39 términos; tareas, recuperación por síntomas, privacidad, requisitos y límites de análisis. Copias Markdown generadas desde los recursos incluidos.
+- **Evidencia:** cuatro pruebas nuevas y un recorrido real con audio sintético, resumen y exportación. [Alcance y pendientes](HELP.md).

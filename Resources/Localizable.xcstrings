@@ -7490,6 +7490,94 @@
           }
         }
       }
+    },
+    "Ayuda de PAIMON": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PAIMON Help"
+          }
+        }
+      }
+    },
+    "Buscar en la ayuda": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search Help"
+          }
+        }
+      }
+    },
+    "Ayuda de ajustes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings help"
+          }
+        }
+      }
+    },
+    "Ayuda para exportar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export help"
+          }
+        }
+      }
+    },
+    "Sin resultados. Prueba otra palabra.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No results. Try another word."
+          }
+        }
+      }
+    },
+    "No se pudo abrir la ayuda": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Help could not be opened"
+          }
+        }
+      }
+    },
+    "Vuelve a abrir la ayuda. Si el problema continúa, reinstala PAIMON; tus sesiones se guardan por separado.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reopen Help. If the problem persists, reinstall PAIMON; your sessions are stored separately."
+          }
+        }
+      }
+    },
+    "También te puede servir": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Related help"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
